@@ -49,6 +49,25 @@
         </p>
       </section>
 
+      <section class="panel" aria-labelledby="image-heading">
+        <h2 id="image-heading">Picture suggestions</h2>
+        <p class="muted">
+          When you choose <strong>Add picture</strong> on a word, mot-à-mot asks
+          Wikimedia Commons for a few free, openly licensed photos. You pick one
+          (or skip) — suggestions never overwrite your choice. A short abstract-word
+          rule skips the search for words like <em>abstraction</em>, and you can
+          still search anyway.
+        </p>
+        <label class="checkbox-row">
+          <input id="image-toggle" type="checkbox" />
+          <span>Allow Wikimedia picture searches</span>
+        </label>
+        <p class="muted source-note">
+          Pictures: Wikimedia Commons / Wikipedia. Each saved picture keeps its
+          author and licence, which are also added to the Anki card.
+        </p>
+      </section>
+
       <section class="panel" aria-labelledby="about-heading">
         <h2 id="about-heading">How it works</h2>
         <ol class="steps">
@@ -56,10 +75,11 @@
           <li>Right-click and choose <strong>Add to mot-à-mot</strong>.</li>
           <li>The word, its sentence, the page title and URL are saved locally.</li>
           <li>Open the toolbar button to see what you collected.</li>
+          <li>Add a picture from Wikimedia, then send the card to Anki.</li>
         </ol>
         <p class="muted">
-          Image suggestions and flashcards are planned for later versions. Your
-          data stays in this browser; there is no account and no server.
+          Your data stays in this browser; there is no account and no server.
+          Anki is only contacted on your own computer, through AnkiConnect.
         </p>
       </section>
 
@@ -67,7 +87,11 @@
         <h2 id="privacy-heading">Privacy</h2>
         <p class="muted">
           mot-à-mot stores entries in IndexedDB on this device. It never uploads
-          your selections, and it makes no network requests in this version.
+          your selections. With grammar lookup on, a French word is sent to
+          French Wiktionary; picture searches send a word to Wikipedia and
+          Wikimedia Commons. Both can be switched off above. Without either
+          switch, the only request left is the local AnkiConnect call on your
+          own machine.
         </p>
       </section>
     </main>

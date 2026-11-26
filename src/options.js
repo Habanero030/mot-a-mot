@@ -2,12 +2,15 @@ import { LANGUAGES } from './languages.js';
 import {
   getLearningLanguage,
   isDictionaryLookupEnabled,
+  isImageLookupEnabled,
   setDictionaryLookupEnabled,
+  setImageLookupEnabled,
   setLearningLanguage,
 } from './settings.js';
 
 const select = document.querySelector('#language-select');
 const dictionaryToggle = document.querySelector('#dictionary-toggle');
+const imageToggle = document.querySelector('#image-toggle');
 const status = document.querySelector('#status');
 
 function notifyExtension() {
@@ -23,12 +26,14 @@ for (const language of LANGUAGES) {
   select.append(option);
 }
 
-const [languageCode, dictionaryEnabled] = await Promise.all([
+const [languageCode, dictionaryEnabled, imageEnabled] = await Promise.all([
   getLearningLanguage(),
   isDictionaryLookupEnabled(),
+  isImageLookupEnabled(),
 ]);
 select.value = languageCode;
 dictionaryToggle.checked = dictionaryEnabled;
+imageToggle.checked = imageEnabled;
 
 select.addEventListener('change', async () => {
   status.textContent = 'Saving…';
@@ -48,6 +53,19 @@ dictionaryToggle.addEventListener('change', async () => {
     status.textContent = dictionaryToggle.checked
       ? 'Grammar lookup is on for French words.'
       : 'Grammar lookup is off. No dictionary requests will be made.';
+    notifyExtension();
+  } catch (error) {
+    status.textContent = 'Could not save that choice.';
+    console.error(error);
+  }
+});
+
+imageToggle.addEventListener('change', async () => {
+  try {
+    await setImageLookupEnabled(imageToggle.checked);
+    status.textContent = imageToggle.checked
+      ? 'Wikimedia picture searches are on.'
+      : 'Picture searches are off. You can still choose from cached results.';
     notifyExtension();
   } catch (error) {
     status.textContent = 'Could not save that choice.';

@@ -1,8 +1,9 @@
-import { deleteEntry, getAllEntries } from './storage.js';
+import { deleteEntry, getAllEntries, putEntry } from './storage.js';
 import { getLearningLanguage } from './settings.js';
 import { getLanguage } from './languages.js';
 import { createEntryCard } from './ui.js';
 import { sendToAnki } from './anki.js';
+import { pickImage } from './image-picker.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -90,9 +91,13 @@ async function handleAnki(button) {
   setStatus('Sending to Anki…');
 
   try {
-    await sendToAnki(entry);
-    setStatus(`“${entry.word}” sent to Anki.`);
-    button.textContent = 'Sent ✓';
+    const result = await sendToAnki(entry);
+    setStatus(
+      result === 'duplicate'
+        ? `“${entry.word}” was already in Anki.`
+        : `“${entry.word}” sent to Anki.`,
+    );
+    button.textContent = result === 'duplicate' ? 'In Anki ✓' : 'Sent ✓';
   } catch (error) {
     console.error('Could not send to Anki', error);
     setStatus(error.message || 'Could not reach Anki.', true);
@@ -102,12 +107,40 @@ async function handleAnki(button) {
   }
 }
 
+async function handlePicture(button) {
+  const entry = currentEntries.find((item) => item.id === button.dataset.id);
+  if (!entry) return;
+
+  button.disabled = true;
+  const originalLabel = button.textContent;
+  button.textContent = 'Pictures…';
+
+  try {
+    const choice = await pickImage(entry);
+    if (choice?.remove) {
+      await putEntry({ ...entry, image: null });
+      setStatus('Picture removed.');
+    } else if (choice) {
+      await putEntry({ ...entry, image: { ...choice, chosenAt: Date.now() } });
+      setStatus('Picture saved. Send it to Anki whenever you like.');
+    }
+    safeRender();
+  } catch (error) {
+    console.error('Could not save picture', error);
+    setStatus(error.message || 'Could not save that picture.', true);
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
+}
+
 $('#entries').addEventListener('click', async (event) => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
 
   if (button.dataset.action === 'delete') await handleDelete(button);
   if (button.dataset.action === 'anki') await handleAnki(button);
+  if (button.dataset.action === 'picture') await handlePicture(button);
 });
 
 function openOptions() {

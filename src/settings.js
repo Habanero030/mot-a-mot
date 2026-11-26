@@ -7,6 +7,7 @@ import { DEFAULT_LANGUAGE, isSupportedLanguage } from './languages.js';
 
 const KEY = 'learningLanguage';
 const DICTIONARY_KEY = 'dictionaryLookup';
+const IMAGE_KEY = 'imageLookup';
 
 export async function getLearningLanguage() {
   const stored = await browser.storage.local.get(KEY);
@@ -29,5 +30,19 @@ export async function isDictionaryLookupEnabled() {
 
 export async function setDictionaryLookupEnabled(enabled) {
   await browser.storage.local.set({ [DICTIONARY_KEY]: Boolean(enabled) });
+  return Boolean(enabled);
+}
+
+/**
+ * Picture search is opt-out like grammar lookup: on by default, but a learner
+ * who wants a strictly offline extension can switch it off in Options.
+ */
+export async function isImageLookupEnabled() {
+  const stored = await browser.storage.local.get(IMAGE_KEY);
+  return stored[IMAGE_KEY] !== false;
+}
+
+export async function setImageLookupEnabled(enabled) {
+  await browser.storage.local.set({ [IMAGE_KEY]: Boolean(enabled) });
   return Boolean(enabled);
 }

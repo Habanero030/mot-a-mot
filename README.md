@@ -15,7 +15,7 @@ images instead of translations.
 
 ## Current status
 
-**Phase 2 — library management + one-click Anki.** This version can:
+**Phase 3 — picture suggestions + library + Anki.** This version can:
 
 - show a right-click menu item for selected text
 - save the selected word or phrase
@@ -29,9 +29,12 @@ images instead of translations.
 - browse a **full library** with search, language filter, and sorting
 - **edit** the word or sentence of any saved entry
 - **send words to Anki** with one click, through the free AnkiConnect add-on
+- **suggest free pictures from Wikimedia** for words that can be photographed,
+  with an abstract-word check and a manual override
+- put a chosen picture onto the Anki card, with author and licence credited
 
-Not built yet, on purpose: image suggestions, built-in flashcard review, AI
-features, accounts, and sync. See [the development plan](docs/DEVELOPMENT_PLAN.md).
+Not built yet, on purpose: built-in flashcard review, AI features, accounts, and
+sync. See [the development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Install from GitHub
 
@@ -85,7 +88,10 @@ Or manually, open `about:debugging#/runtime/this-firefox`, click
    `nom`, and `/ʃa/`.
 5. Click **View all** to open the full library. Search, filter, sort, edit, or
    delete any entry there.
-6. With Anki open and AnkiConnect installed, click **Send to Anki** on a card.
+6. Click **Add picture** on a card. For a concrete word such as `chat` you will
+   see a few Wikimedia photos; pick one, skip, or search anyway if mot-à-mot
+   wrongly guessed the word was abstract.
+7. With Anki open and AnkiConnect installed, click **Send to Anki** on a card.
 
 A full manual checklist lives in [docs/TESTING.md](docs/TESTING.md).
 
@@ -100,6 +106,27 @@ When grammar lookup is enabled (the default), the **selected word alone** is
 sent to Wikimedia at save time. Results are cached in IndexedDB for 30 days.
 You can switch the lookup off in Options; mot-à-mot will then make no dictionary
 request. Saved words, sentences, page titles and URLs always stay on your device.
+
+## Pictures, and what counts as "picturable"
+
+An object detector looks at a photo and finds objects in it. We have the opposite
+problem: given a word, should we look for a photo at all? `src/picturability.js`
+answers that with small, local rules — no model, no API, no AI:
+
+- a short list of clearly abstract words per language (`abstraction`, `freedom`,
+  `Freiheit`, …)
+- endings that usually mark abstract nouns (`-tion`, `-ité`, `-ness`, `-heit`, …)
+- the part of speech already fetched from Wiktionary, when available
+
+The result is **advice, never a ban**. If mot-à-mot guesses "abstract", you see
+the reason and a **Search anyway** button. If it is unsure, it simply offers the
+search. Concrete words such as `chat` go straight to the suggestions.
+
+Pictures come from Wikimedia Commons and Wikipedia's `pageimages` API. Both are
+free and need no API key. You get up to four candidates, each with its author and
+licence. Nothing is written to the entry until you pick one, and **Skip** leaves
+it text-only. Results are cached locally for seven days, and the whole feature
+can be switched off in Options.
 
 ## Sending words to Anki
 
@@ -128,9 +155,10 @@ add-on that exposes a small local API on `http://127.0.0.1:8765`.
     `masculin · nom · /ʃa/`
   - **Back (a single word/phrase)** — the word
   - **Full sentence** — the unmodified example sentence
-  - **Extra Info** — the source link and Wiktionary credit
-- With **Basic**, the word and grammar go on the front; the sentence, source
-  link and credit go on the back.
+  - **Extra Info** — the source link, Wiktionary credit, and picture credit
+  - **Front (Picture)** — the chosen picture, stored as a local Anki media file
+- With **Basic**, the picture and word go on the front; the sentence, source
+  link and credits go on the back.
 - Tags include `mot-a-mot`, the language code, and a gender tag when known.
 - The **Delete** button sits in the top-right corner of each card, separate
   from the main actions underneath.
@@ -154,6 +182,7 @@ The short version:
 - **A tiny content script.** It only reads the selection; all rules live in
   plain functions that can be tested with `node --test`.
 - **Wiktionary API for grammar.** Free, credited, and easy to turn off.
+- **Wikimedia for pictures.** Free, attributed, no key, and easy to turn off.
 - **AnkiConnect for spaced repetition.** Reuse a mature reviewer instead of
   rebuilding one; the bridge is a single small local HTTP call.
 - **No backend, no account, no paid APIs, no AI.**
@@ -174,6 +203,9 @@ mot-à-mot/
 │   ├── core.js                # Pure rules: normalize, sentence, dedupe key
 │   ├── dictionary.js          # Wiktionary fetch + pure wikitext parser
 │   ├── filter.js              # Pure search / filter / sort rules
+│   ├── picturability.js       # Pure "can this word be pictured?" rules
+│   ├── image-picker.js        # Shared choose-an-image dialog
+│   ├── images/provider.js     # Wikimedia suggestions + pure parsers
 │   ├── anki.js                # AnkiConnect bridge + pure note builder
 │   ├── ui.js                  # Shared card renderer
 │   ├── library.js             # Library page logic
@@ -209,3 +241,5 @@ Run `npm test` and `npm run check` before opening a pull request.
 ## License
 
 MIT — see [LICENSE](LICENSE). Dictionary data is from Wiktionary, CC BY-SA 4.0.
+Each picture keeps the licence shown on its Wikimedia file page; mot-à-mot
+records the author and licence on the card and in the Anki note.

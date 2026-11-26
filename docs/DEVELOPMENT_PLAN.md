@@ -136,7 +136,7 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 
 ---
 
-## Phase 2.5 — AnkiConnect handoff ✅ (current)
+## Phase 2.5 — AnkiConnect handoff ✅
 
 **Goal:** get words into a real spaced-repetition system quickly, without
 building our own reviewer.
@@ -170,29 +170,41 @@ building our own reviewer.
 
 ---
 
-## Phase 3 — Image suggestions with human choice
+## Phase 3 — Image suggestions with human choice ✅ complete
 
 **Goal:** image-first learning, still free and private-by-default.
 
 ### Work
 
-1. Define `src/images/provider.js` with a `suggest(word, language)` contract
-   returning candidate objects (thumbnail, full URL, source, license, author).
-2. Implement one free provider (Wikimedia Commons or Openverse) behind that
-   contract. No key, no payment, no AI.
-3. Add an "Add a picture" action on an entry that shows up to three suggestions.
-4. The learner picks one, picks another, or skips. Only the chosen candidate is
-   written to `entry.image` with attribution.
-5. Show a graceful text-only state when there is no result or no network.
-6. Cache chosen images locally only if the source license allows it; otherwise
-   reference the original URL.
+1. `src/picturability.js` answers "can this word be photographed?" with local,
+   explainable rules: abstract-word lists, noun endings, and the part of speech
+   from Wiktionary. It returns `yes / no / unknown` plus a reason. This is a text
+   classifier, not an object detector and not an AI model. A `no` is advice: the
+   UI offers **Search anyway** so a wrong guess can always be overridden.
+2. `src/images/provider.js` implements `suggest(word, language)` with the
+   Wikipedia `pageimages` lead image plus Wikimedia Commons search. Candidates
+   carry thumbnail, medium-size URL, original URL, title, author, licence and
+   file page. Only bitmap files are accepted. Results are cached for 7 days;
+   one failing source does not break the other.
+3. `src/image-picker.js` shows up to four candidates in a shared dialog used by
+   both popup and library. It returns a choice, a remove request, or `null`.
+4. The learner picks one or skips. Only the chosen candidate is written to
+   `entry.image`, with `chosenAt`. No suggestion ever overwrites an entry.
+5. No result, no network, or a switch turned off all leave the card text-only
+   with a friendly message.
+6. `src/anki.js` downloads the chosen picture at ~960px with `storeMediaFile`,
+   puts it in `Front (Picture)` on All-Purpose cards or the Basic front, and
+   adds author/licence credit to the note.
+7. A new Options switch turns Wikimedia searches off. The IndexedDB store was
+   upgraded to version 3 to hold the short-lived suggestion cache.
 
 ### Acceptance criteria
 
-- [ ] Suggestions never overwrite the entry until the learner chooses.
-- [ ] The chosen image and its license/attribution are visible in the UI.
-- [ ] The entry remains fully usable offline and without an image.
-- [ ] No paid service or AI endpoint appears anywhere in the codebase.
+- [x] Suggestions never overwrite the entry until the learner chooses.
+- [x] The chosen image and its license/attribution are visible in the UI.
+- [x] A word judged abstract can still be searched with one click.
+- [x] The entry remains fully usable offline and without an image.
+- [x] No paid service or AI endpoint appears anywhere in the codebase.
 
 ---
 

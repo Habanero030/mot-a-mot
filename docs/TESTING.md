@@ -155,12 +155,44 @@ browser.
 45. Close Anki and click **Send to Anki**. Expected: a friendly error, the word
     stays in the library, and the button can be retried.
 
-## Phase 3: images (when implemented)
+## Phase 3: pictures
 
-- [ ] Suggestions appear without changing the entry.
-- [ ] Choosing a suggestion stores image, source, and license.
-- [ ] Skipping leaves `image` as `null`.
-- [ ] Reviewing offline still works.
+### Deciding what can be pictured
+
+46. On a saved concrete word such as `chat`, click **Add picture**. Expected:
+    thumbnails appear immediately, starting with the Wikipedia lead image.
+47. On a saved abstract word such as `abstraction`, click **Add picture**.
+    Expected: an explanation that it is an abstract idea and a **Search anyway**
+    button, with no automatic request until you click it.
+48. Click **Search anyway**. Expected: candidates appear and nothing has been
+    written to the entry yet.
+
+### Choosing
+
+49. Hover a thumbnail. Expected: a tooltip with its title, author and licence.
+50. Click a thumbnail. Expected: the card shows the picture with a small
+    author/licence credit, and the status says the picture was saved.
+51. Reopen **Change picture** and choose another. Expected: the new image
+    replaces the old one.
+52. Reopen **Change picture** and click **Remove picture**. Expected: the card
+    returns to text-only.
+53. Click **Skip**. Expected: the entry is unchanged.
+
+### Anki with a picture
+
+54. With Anki running, click **Send to Anki** on a card with a picture.
+    Expected: `Front (Picture)` shows the image (or the Basic front does), and
+    the credit line names the author and licence.
+55. In Anki's media folder, confirm a `motamot_*.jpg` file was added.
+
+### Failure and privacy cases
+
+56. Switch picture search off in Options, then click **Add picture**. Expected:
+    a message explaining that search is off, with no Wikimedia request.
+57. Go offline and click **Add picture** on a concrete word. Expected: a friendly
+    "No pictures found" or network message; the word remains intact.
+58. Click **Add picture** twice for the same word. Expected: the second opening
+    is fast because results are cached locally.
 
 ## Reporting a bug
 

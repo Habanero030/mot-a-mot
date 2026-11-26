@@ -32,6 +32,48 @@ export function escapeHtml(value = '') {
     .replace(/'/g, '&#39;');
 }
 
+/** File extension from a Wikimedia URL, used for the Anki media filename. */
+export function imageExtension(url = '') {
+  try {
+    const match = new URL(String(url)).pathname.match(/\.(jpe?g|png|webp|gif|bmp)$/i);
+    if (!match) return 'jpg';
+    const ext = match[1].toLowerCase();
+    return ext === 'jpeg' ? 'jpg' : ext;
+  } catch {
+    return 'jpg';
+  }
+}
+
+/** Stable, ASCII-only media filename so Anki can store the chosen picture. */
+export function imageFileName(entry = {}) {
+  const word = String(entry.word || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32) || 'word';
+  const id = String(entry.id || '0').replace(/[^\w-]/g, '').slice(0, 8);
+  return `motamot_${word}_${id}.${imageExtension(entry.image?.full)}`;
+}
+
+/** Pure: the HTML tag that shows the chosen image on a card. */
+export function imageHtml(entry = {}) {
+  const file = entry.image?.ankiFileName;
+  if (!file) return '';
+  return `<img src="${escapeHtml(file)}" alt="${escapeHtml(entry.word)}">`;
+}
+
+/** Pure: attribution line for the chosen picture. */
+export function imageCreditHtml(entry = {}) {
+  if (!entry.image?.title) return '';
+  const source = entry.image.descriptionUrl
+    ? `<a href="${escapeHtml(entry.image.descriptionUrl)}">${escapeHtml(entry.image.title)}</a>`
+    : escapeHtml(entry.image.title);
+  const by = entry.image.author ? ` by ${escapeHtml(entry.image.author)}` : '';
+  const license = entry.image.license ? ` · ${escapeHtml(entry.image.license)}` : '';
+  return `Picture: ${source}${by}${license}`;
+}
+
 function hostname(entry) {
   try {
     return new URL(entry.url).hostname;
@@ -80,6 +122,7 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
     entry.dictionary?.source
       ? `Grammar source: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})`
       : '',
+    imageCreditHtml(entry),
   ]
     .filter(Boolean)
     .join('<br>');
@@ -98,8 +141,11 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
         `<div class="dcredit">Grammar: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})</div>`,
       );
     }
+    if (imageCreditHtml(entry)) {
+      back.push(`<div class="dcredit">${imageCreditHtml(entry)}</div>`);
+    }
     return {
-      Front: `<div class="dword">${escapeHtml(entry.word)}</div>${
+      Front: `${imageHtml(entry)}<div class="dword">${escapeHtml(entry.word)}</div>${
         grammar ? `<div class="dgrammar">${escapeHtml(grammar)}</div>` : ''
       }`,
       Back: back.join(''),
@@ -110,7 +156,7 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
   if (fieldNames.includes(ALL_PURPOSE_WORD)) {
     return {
       'Front (Example with word blanked out or missing)': blankWord(sentence, entry.word),
-      'Front (Picture)': '',
+      'Front (Picture)': imageHtml(entry),
       'Front (Definitions, base word, etc.)': escapeHtml(grammar),
       [ALL_PURPOSE_WORD]: escapeHtml(entry.word),
       '- The full sentence (no words blanked out)': escapeHtml(sentence),
@@ -221,6 +267,22 @@ export async function resolveModelTemplate() {
   return { name, fields };
 }
 
+/** Download the chosen picture and return raw base64 for AnkiConnect. */
+async function fetchImageBase64(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Could not download the chosen picture.');
+  const blob = await response.blob();
+  if (blob.size > 8 * 1024 * 1024) {
+    throw new Error('That picture is too large for an Anki card.');
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('Could not read the chosen picture.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * Send one entry. Returns 'created' or 'duplicate'.
  * AnkiConnect refuses duplicates because our note options set
@@ -231,8 +293,22 @@ export async function sendToAnki(entry) {
   await ankiRequest('createDeck', { deck: DECK_NAME });
   const { name, fields } = await resolveModelTemplate();
 
+  // The media filename has to exist on the note before we build the fields, so
+  // we work on a prepared copy and never mutate the stored entry.
+  const prepared = entry.image?.full
+    ? { ...entry, image: { ...entry.image, ankiFileName: imageFileName(entry) } }
+    : entry;
+
+  if (prepared.image?.ankiFileName) {
+    const data = await fetchImageBase64(prepared.image.medium || prepared.image.full);
+    await ankiRequest('storeMediaFile', {
+      filename: prepared.image.ankiFileName,
+      data,
+    });
+  }
+
   try {
-    await ankiRequest('addNote', { note: buildAnkiNote(entry, name, fields) });
+    await ankiRequest('addNote', { note: buildAnkiNote(prepared, name, fields) });
     return 'created';
   } catch (error) {
     if (/duplicate/i.test(error.message)) return 'duplicate';

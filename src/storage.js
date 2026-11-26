@@ -7,9 +7,10 @@
  */
 
 const DB_NAME = 'mot-a-mot';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = 'entries';
 const DICTIONARY_STORE = 'dictionary';
+const IMAGE_STORE = 'images';
 
 let dbPromise = null;
 
@@ -32,6 +33,11 @@ function openDb() {
       // Added in version 2 for Wiktionary lookup results.
       if (!db.objectStoreNames.contains(DICTIONARY_STORE)) {
         db.createObjectStore(DICTIONARY_STORE, { keyPath: 'key' });
+      }
+
+      // Added in version 3 for short-lived image suggestion results.
+      if (!db.objectStoreNames.contains(IMAGE_STORE)) {
+        db.createObjectStore(IMAGE_STORE, { keyPath: 'key' });
       }
     };
 
@@ -117,6 +123,25 @@ export async function setDictionaryCache(key, value) {
   const db = await openDb();
   const transaction = db.transaction(DICTIONARY_STORE, 'readwrite');
   transaction.objectStore(DICTIONARY_STORE).put({
+    key,
+    value,
+    fetchedAt: Date.now(),
+  });
+  await transactionDone(transaction);
+  return value;
+}
+
+export async function getImageCache(key) {
+  const db = await openDb();
+  const transaction = db.transaction(IMAGE_STORE, 'readonly');
+  const request = transaction.objectStore(IMAGE_STORE).get(key);
+  return (await requestResult(request)) ?? null;
+}
+
+export async function setImageCache(key, value) {
+  const db = await openDb();
+  const transaction = db.transaction(IMAGE_STORE, 'readwrite');
+  transaction.objectStore(IMAGE_STORE).put({
     key,
     value,
     fetchedAt: Date.now(),

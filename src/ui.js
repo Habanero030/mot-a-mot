@@ -51,9 +51,9 @@ function actionButton(action, label, entry) {
 
 /**
  * Create one vocabulary card.
- * `actions` may include 'anki', 'edit' and 'delete', in that order.
+ * `actions` may include 'anki', 'picture', 'edit' and 'delete', in that order.
  */
-export function createEntryCard(entry, actions = ['anki', 'delete']) {
+export function createEntryCard(entry, actions = ['anki', 'picture', 'delete']) {
   const card = document.createElement('article');
   card.className = 'card';
   card.dataset.id = entry.id;
@@ -72,6 +72,26 @@ export function createEntryCard(entry, actions = ['anki', 'delete']) {
     header.append(actionButton('delete', 'Delete', entry));
   }
   card.append(header);
+
+  if (entry.image?.thumb) {
+    const figure = document.createElement('figure');
+    figure.className = 'card-image-wrap';
+
+    const image = document.createElement('img');
+    image.className = 'card-image';
+    image.src = entry.image.thumb;
+    image.alt = entry.image.title || entry.word;
+    image.loading = 'lazy';
+
+    const caption = document.createElement('figcaption');
+    caption.className = 'card-image-credit';
+    caption.textContent = [entry.image.author, entry.image.license]
+      .filter(Boolean)
+      .join(' · ');
+
+    figure.append(image, caption);
+    card.append(figure);
+  }
 
   if (entry.sentence) {
     const sentence = document.createElement('p');
@@ -108,7 +128,12 @@ export function createEntryCard(entry, actions = ['anki', 'delete']) {
   if (rowActions.length > 0) {
     const row = document.createElement('div');
     row.className = 'card-actions';
-    const labels = { anki: 'Send to Anki', edit: 'Edit', delete: 'Delete' };
+    const labels = {
+      anki: 'Send to Anki',
+      picture: entry.image ? 'Change picture' : 'Add picture',
+      edit: 'Edit',
+      delete: 'Delete',
+    };
     for (const action of rowActions) {
       if (labels[action]) row.append(actionButton(action, labels[action], entry));
     }

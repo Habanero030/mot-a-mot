@@ -13,6 +13,7 @@ import { createEntryCard } from './ui.js';
 import { sendToAnki } from './anki.js';
 import { filterEntries } from './filter.js';
 import { makeDedupeKey, normalizeText } from './core.js';
+import { pickImage } from './image-picker.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -59,7 +60,7 @@ function populateLanguages() {
 
 function render() {
   container.replaceChildren(
-    ...visibleEntries.map((entry) => createEntryCard(entry, ['anki', 'edit', 'delete'])),
+    ...visibleEntries.map((entry) => createEntryCard(entry, ['anki', 'picture', 'edit', 'delete'])),
   );
   empty.hidden = visibleEntries.length > 0;
   const total = allEntries.length;
@@ -214,6 +215,34 @@ async function handleAnki(button) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Pictures
+// ---------------------------------------------------------------------------
+
+async function handlePicture(button) {
+  const entry = findEntry(button.dataset.id);
+  if (!entry) return;
+
+  button.disabled = true;
+  button.textContent = 'Pictures…';
+
+  try {
+    const choice = await pickImage(entry);
+    if (choice?.remove) {
+      await putEntry({ ...entry, image: null });
+      setStatus('Picture removed.');
+    } else if (choice) {
+      await putEntry({ ...entry, image: { ...choice, chosenAt: Date.now() } });
+      setStatus('Picture saved.');
+    }
+    await refresh();
+  } catch (error) {
+    console.error('Could not save picture', error);
+    setStatus(error.message || 'Could not save that picture.', true);
+    button.disabled = false;
+  }
+}
+
 sendAllButton.addEventListener('click', async () => {
   if (visibleEntries.length === 0) return;
 
@@ -258,6 +287,7 @@ container.addEventListener('click', async (event) => {
     if (entry) openEdit(entry);
   }
   if (button.dataset.action === 'anki') await handleAnki(button);
+  if (button.dataset.action === 'picture') await handlePicture(button);
 });
 
 searchInput.addEventListener('input', applyFilters);

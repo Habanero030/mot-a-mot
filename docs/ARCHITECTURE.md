@@ -8,8 +8,8 @@ need to know browser internals to read it.
 A small content script reads what you selected, an always-on background page
 turns that selection into a vocabulary entry, and IndexedDB keeps the entries on
 your device. The popup, options and library pages are just windows onto that
-data. When you are ready to study, a small bridge hands words to Anki running on
-the same machine.
+data. You can ask Wikimedia for a few photos and pick one, then a small bridge
+hands the word and its picture to Anki running on the same machine.
 
 ```text
 Webpage  ──selection──>  content.js  ──message──>  background.js
@@ -35,6 +35,9 @@ Webpage  ──selection──>  content.js  ──message──>  background.js
 | `src/core.js` | Cleans text, finds a sentence, builds a dedupe key | Pure rules, easy to test without a browser |
 | `src/dictionary.js` | Asks French Wiktionary for gender/POS/IPA | Optional grammar hints, with a pure parser and local cache |
 | `src/filter.js` | Searches, filters and sorts the library | Pure rules, shared by the library page and its tests |
+| `src/picturability.js` | Decides if a word is worth photographing | Small explainable rules, not an AI model |
+| `src/images/provider.js` | Fetches and parses Wikimedia candidates | One contract, free images, author and licence kept |
+| `src/image-picker.js` | Shows candidates and waits for the learner's choice | Suggestions never overwrite the entry |
 | `src/anki.js` | Builds Anki notes and talks to AnkiConnect | One small local HTTP call, no account or cloud |
 | `src/ui.js` | Builds one vocabulary card as DOM | Popup and library share exactly the same card |
 | `src/storage.js` | Small IndexedDB helper | Stores entries, lookup cache, and guards against duplicates |
@@ -106,7 +109,8 @@ current setting, old words would be mislabelled later. So each entry snapshots:
 - `language` — the language active when it was saved
 - `url` and `title` — where you found it
 - `createdAt` / `updatedAt` — when it was collected and last changed
-- `image` — reserved for the later image phase, currently `null`
+- `image` — the picture the learner chose, with author, licence and source URL
+  (or `null` if they skipped)
 
 ### 6. Why are the rules plain functions?
 
@@ -152,6 +156,9 @@ The bridge is intentionally small and safe:
   then `Basic`, then other Basic variants. `buildFields()` maps our data onto
   whichever field names that type actually has, so the same code works with
   different people's Anki setups.
+- a chosen picture is uploaded once with `storeMediaFile` at about 960px, then
+  referenced by filename: `Front (Picture)` on All-Purpose cards, front of Basic
+- picture author and licence are added to the note as credit
 - duplicates are detected by Anki and reported as "already in Anki"
 - if Anki is closed, nothing is lost — the entry stays in IndexedDB
 
@@ -161,11 +168,12 @@ without needing Anki installed.
 ### 10. Why no backend, account, or AI?
 
 Collecting and reviewing words works offline: there is no signup, no API key,
-and nothing to pay for. The optional French grammar lookup is the one deliberate
-network call, and it can be switched off. Image suggestions will also come from
-free, attributed sources rather than a paid model. Keeping those decisions
-explicit now stops the project from accidentally depending on a service we
-cannot sustain.
+and nothing to pay for. The optional French grammar lookup and picture search
+are deliberate network calls, and both can be switched off. Images come from
+free, attributed Wikimedia sources rather than a paid model, and the
+picturability check is local rule-based code rather than an AI service. Keeping
+those decisions explicit stops the project from accidentally depending on a
+service we cannot sustain.
 
 ## How multiple languages fit
 
@@ -179,39 +187,46 @@ You can study French today, switch to Spanish tomorrow, and keep both libraries
 intact. The library's language filter already uses this stored value, so no data
 migration is needed.
 
-## Where images will fit later
+## How image suggestions work
 
-Your decision is: **suggest pictures automatically, but let me choose.** We will
-implement that without changing the shape of saved entries.
+Your decision is: **suggest pictures automatically, but let me choose.** That is
+now implemented as three small layers.
 
-The plan:
-
-1. Add an image provider interface, for example `src/images/provider.js`, with a
-   single method like `suggest(word, language) -> Array<ImageCandidate>`.
-2. A first implementation will query a free, credited source such as Wikimedia
-   Commons or Openverse. No key, no payment, no AI.
-3. The UI will show three candidates. You pick one, or skip.
-4. The chosen candidate is stored in the existing `image` field:
+1. **Decide whether a photo makes sense.** `picturability.js` is a pure rule
+   checker using abstract-word lists, noun endings and the part of speech we
+   already have. It returns `yes / no / unknown` plus a plain-English reason.
+   An object detector would need an *image*; here we only have a word, so a
+   small local classifier is the right tool. It is advice, not a ban: "no" shows
+   a **Search anyway** button.
+2. **Fetch candidates.** `images/provider.js` asks Wikipedia's `pageimages` API
+   for the article's lead image, then Wikimedia Commons for a few more. Each
+   candidate keeps its title, thumbnail, medium-size URL, author, licence and
+   file page. Results are cached in IndexedDB for seven days. A failed source
+   does not stop the other one.
+3. **Let the learner choose.** `image-picker.js` shows up to four thumbnails in
+   a dialog. Picking one writes a single record to `entry.image`; skipping
+   leaves it `null`. The picker never writes to storage itself, so the rule is
+   easy to audit:
 
    ```js
    image: {
-     url: 'https://…',
-     thumbnailUrl: 'https://…',
-     source: 'wikimedia',
+     title: 'Cat on snow.jpg',
+     author: 'Jane Doe',
      license: 'CC BY-SA 4.0',
-     author: 'Photographer Name',
-     chosenByUser: true
+     descriptionUrl: 'https://commons.wikimedia.org/wiki/File:…',
+     source: 'commons',
+     thumb: 'https://thumb.wikimedia.org/…',
+     medium: 'https://thumb.wikimedia.org/…', // used for the Anki card
+     full: 'https://upload.wikimedia.org/…',  // original, kept for reference
+     chosenAt: 1795727959968
    }
    ```
 
-5. If no suggestion is available, the entry still works and stays text-only.
-
-Nothing in this phase calls an image service. The `image: null` field is simply
-a reserved seat at the table.
+If there is no result or no network, the card stays text-only and works exactly
+as before. Wikimedia search can be switched off in Options.
 
 ## What we deliberately left out
 
-- No image suggestions yet
 - No built-in review mode (Anki is the reviewer)
 - No file-based Anki export (possible fallback later)
 - No AI or translation calls

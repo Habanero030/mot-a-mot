@@ -5,6 +5,10 @@ import {
   buildAnkiNote,
   blankWord,
   escapeHtml,
+  imageExtension,
+  imageFileName,
+  imageHtml,
+  imageCreditHtml,
   pickModelName,
   DECK_NAME,
 } from '../src/anki.js';
@@ -102,4 +106,56 @@ test('buildAnkiNote fills the All-Purpose card fields', () => {
     /CC BY-SA 4\.0/,
   );
   assert.equal(note.fields['Front (Picture)'], '');
+});
+
+const pictureEntry = {
+  ...entry,
+  id: 'abc123def',
+  image: {
+    title: 'Cat on snow.jpg',
+    author: 'Jane Doe',
+    license: 'CC BY-SA 4.0',
+    descriptionUrl: 'https://commons.wikimedia.org/wiki/File:Cat_on_snow.jpg',
+    full: 'https://upload.wikimedia.org/wikipedia/commons/b/b6/Cat_on_snow.jpeg',
+    ankiFileName: 'motamot_chat_abc123de.jpg',
+  },
+};
+
+test('imageFileName is short, ASCII-only and uses the image extension', () => {
+  assert.equal(imageExtension('https://x.test/a.JPEG'), 'jpg');
+  assert.equal(imageExtension('https://x.test/a.webp'), 'webp');
+  assert.equal(imageFileName({ ...pictureEntry, word: 'éléphant' }), 'motamot_elephant_abc123de.jpg');
+});
+
+test('imageHtml points at the locally stored Anki media file', () => {
+  assert.equal(
+    imageHtml(pictureEntry),
+    '<img src="motamot_chat_abc123de.jpg" alt="chat">',
+  );
+  assert.equal(imageHtml(entry), '');
+});
+
+test('imageCreditHtml escapes attribution and links the source page', () => {
+  const credit = imageCreditHtml(pictureEntry);
+  assert.match(credit, /commons\.wikimedia\.org\/wiki\/File:Cat_on_snow\.jpg/);
+  assert.match(credit, /Jane Doe/);
+  assert.match(credit, /CC BY-SA 4\.0/);
+  const unsafe = imageCreditHtml({
+    ...pictureEntry,
+    image: { ...pictureEntry.image, author: '<script>x</script>' },
+  });
+  assert.doesNotMatch(unsafe, /<script>/);
+});
+
+test('a chosen picture fills the All-Purpose picture field and the Basic front', () => {
+  const allPurpose = buildAnkiNote(pictureEntry, '3. All-Purpose Card', ALL_PURPOSE_FIELDS);
+  assert.match(allPurpose.fields['Front (Picture)'], /motamot_chat_abc123de\.jpg/);
+  assert.match(
+    allPurpose.fields['- Extra Info (Pronunciation, personal connections, conjugations, etc)'],
+    /Picture:.*Jane Doe/,
+  );
+
+  const basic = buildAnkiNote(pictureEntry);
+  assert.match(basic.fields.Front, /^<img src="motamot_chat_abc123de\.jpg"/);
+  assert.match(basic.fields.Back, /Picture:.*Jane Doe/);
 });
