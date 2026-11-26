@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mot-à-mot</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="popup">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">mà</span>
+        <div>
+          <h1>mot-à-mot</h1>
+          <p class="tagline">Learn by seeing, not translating.</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel language-panel" aria-labelledby="language-heading">
+        <div class="row between">
+          <span class="eyebrow" id="language-heading">Learning now</span>
+          <strong id="language-label" class="language-value">…</strong>
+        </div>
+        <button id="open-options" class="text-button" type="button">
+          Change language <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section aria-labelledby="recent-heading">
+        <div class="row between section-heading">
+          <h2 id="recent-heading">Recently saved</h2>
+          <span id="count" class="pill">0</span>
+        </div>
+        <div id="entries" class="cards"></div>
+        <p id="empty" class="empty" hidden>
+          Select a word or phrase on any webpage, right-click, then choose
+          <em>Add to mot-à-mot</em>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Phase 1 · collection only</span>
+      <button id="open-options-footer" class="text-button" type="button">Options</button>
+    </footer>
+
+    <script type="module" src="src/popup.js"></script>
+  </body>
+</html>

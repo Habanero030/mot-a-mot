@@ -1,0 +1,28 @@
+name: Build and release XPI
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build XPI
+        run: bash scripts/release.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          XPI="$(ls mot-a-mot-*.xpi)"
+          gh release create "$GITHUB_REF_NAME" "$XPI" \
+            --title "mot-à-mot $GITHUB_REF_NAME" \
+            --generate-notes

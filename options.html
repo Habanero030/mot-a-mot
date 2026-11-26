@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mot-à-mot options</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="options">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">mà</span>
+        <div>
+          <h1>mot-à-mot</h1>
+          <p class="tagline">Settings for your vocabulary garden.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="options-main">
+      <section class="panel" aria-labelledby="language-settings">
+        <h2 id="language-settings">Language you are learning</h2>
+        <p class="muted">
+          This language is attached to every word you save from now on. Words you
+          already saved keep the language they had when you collected them.
+        </p>
+        <div class="field">
+          <label for="language-select">Learning language</label>
+          <select id="language-select"></select>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="dictionary-heading">
+        <h2 id="dictionary-heading">Grammar hints from Wiktionary</h2>
+        <p class="muted">
+          For French words, mot-à-mot can ask French Wiktionary for the gender,
+          part of speech and pronunciation when you save a word. The word is sent
+          to Wikimedia; results are cached here for 30 days. Turn this off if you
+          prefer that mot-à-mot never make this request.
+        </p>
+        <label class="checkbox-row">
+          <input id="dictionary-toggle" type="checkbox" />
+          <span>Look up French grammar automatically</span>
+        </label>
+        <p class="muted source-note">
+          Dictionary data: Wiktionary, licensed
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="about-heading">
+        <h2 id="about-heading">How it works</h2>
+        <ol class="steps">
+          <li>Select a word or phrase while reading a webpage.</li>
+          <li>Right-click and choose <strong>Add to mot-à-mot</strong>.</li>
+          <li>The word, its sentence, the page title and URL are saved locally.</li>
+          <li>Open the toolbar button to see what you collected.</li>
+        </ol>
+        <p class="muted">
+          Image suggestions and flashcards are planned for later versions. Your
+          data stays in this browser; there is no account and no server.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">Privacy</h2>
+        <p class="muted">
+          mot-à-mot stores entries in IndexedDB on this device. It never uploads
+          your selections, and it makes no network requests in this version.
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="src/options.js"></script>
+  </body>
+</html>
