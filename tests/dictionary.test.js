@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { extractFrenchSection, parseFrenchEntry } from '../src/dictionary.js';
+import {
+  extractFrenchSection,
+  extractFrenchInfinitive,
+  parseFrenchEntry,
+} from '../src/dictionary.js';
 
 const fixture = `== {{langue|fr}} ==
 === {{S|étymologie}} ===
@@ -49,4 +53,29 @@ test('parseFrenchEntry handles a feminine adjective', () => {
 
 test('parseFrenchEntry returns null without a French section', () => {
   assert.equal(parseFrenchEntry('== {{langue|en}} ==\n\'chat\'', 'chat'), null);
+});
+
+test('extractFrenchInfinitive ignores named template parameters', () => {
+  assert.equal(extractFrenchInfinitive('{{fr-verbe-flexion|manger|ind.i.1s=oui}}'), 'manger');
+  assert.equal(extractFrenchInfinitive('{{fr-verbe-flexion|grp=3|aller|pp=oui}}'), 'aller');
+  assert.equal(extractFrenchInfinitive('{{fr-verbe-flexion|grp=3|ppr=oui|être}}'), 'être');
+  assert.equal(extractFrenchInfinitive('{{fr-verbe-flexion|verbe=faire|ind.ps.3s=oui}}'), 'faire');
+  assert.equal(extractFrenchInfinitive(''), null);
+});
+
+test('parseFrenchEntry records the infinitive for a conjugated verb', () => {
+  const wikitext = `== {{langue|fr}} ==
+=== {{S|verbe|fr|flexion}} ===
+{{fr-verbe-flexion|manger|ind.i.1s=oui}}
+'''mangeais''' {{pron|mɑ̃.ʒɛ|fr}}
+# Première personne du singulier de l’imparfait de ''[[manger]]''.
+`;
+  const result = parseFrenchEntry(wikitext, 'mangeais');
+  assert.equal(result.partOfSpeech, 'verbe');
+  assert.equal(result.pronunciation, 'mɑ̃.ʒɛ');
+  assert.equal(result.infinitive, 'manger');
+});
+
+test('nouns have no infinitive', () => {
+  assert.equal(parseFrenchEntry(fixture, 'chat').infinitive, null);
 });

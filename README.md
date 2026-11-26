@@ -152,13 +152,20 @@ add-on that exposes a small local API on `http://127.0.0.1:8765`.
   - **Front (Example with word blanked out)** — the sentence with the word
     replaced by `____`
   - **Front (Definitions, base word, etc.)** — grammar badges such as
-    `masculin · nom · /ʃa/`
-  - **Back (a single word/phrase)** — the word
+    `masculin · nom`, **without IPA** (pronunciation would give the word away)
+  - **Back (a single word/phrase)** — the word, or its **infinitive** when the
+    saved word is a conjugated French verb (`mangeais` → `manger`)
   - **Full sentence** — the unmodified example sentence
-  - **Extra Info** — the source link, Wiktionary credit, and picture credit
+  - **Extra Info** — IPA, dictionary form, source link, Wiktionary credit, and
+    picture credit
   - **Front (Picture)** — the chosen picture, stored as a local Anki media file
-- With **Basic**, the picture and word go on the front; the sentence, source
-  link and credits go on the back.
+- With **Basic**, the picture and word go on the front (no IPA); the infinitive
+  when different, sentence, source and credits go on the back.
+
+French Wiktionary stores a verb's dictionary form in `{{fr-verbe-flexion|manger|…}}`.
+mot-à-mot reads it when you save the word, so the answer side of the card is
+always the form you would look up in a dictionary. Pronunciation is kept on the
+back only, where it cannot spoil the recall exercise.
 - Tags include `mot-a-mot`, the language code, and a gender tag when known.
 - The **Delete** button sits in the top-right corner of each card, separate
   from the main actions underneath.

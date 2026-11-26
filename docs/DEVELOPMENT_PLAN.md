@@ -3,6 +3,12 @@
 A phased plan for mot-à-mot. The rule is simple: **finish and test one loop
 before adding the next feature.** The first loop is "I can collect a word".
 
+**Latest patch (v0.4.1):** Anki card fronts no longer show IPA, because
+pronunciation gives away the word. Conjugated French verbs now put their
+infinitive on the answer field (`Back (a single word/phrase)`), read from
+Wiktionary's `fr-verbe-flexion` template, with a one-time upgrade for entries
+saved by earlier versions.
+
 ## Ground rules (agreed decisions)
 
 - Browser: **Firefox first**, standard WebExtensions APIs.

@@ -47,6 +47,44 @@ export function extractFrenchSection(wikitext = '') {
 }
 
 /**
+ * Find the dictionary form of a conjugated French verb.
+ *
+ * Wiktionary writes it in `{{fr-verbe-flexion|manger|ind.i.1s=oui}}`, but the
+ * named parameters can come before the verb (`grp=3|aller`) or after it
+ * (`ppr=oui|être`). So we take the first parameter that is not `key=value`.
+ * A definition link such as "de [[manger]]" is a fallback for odd templates.
+ */
+export function extractFrenchInfinitive(body = '') {
+  const text = String(body);
+  const templates = text.match(/\{\{\s*fr-verbe-flexion\s*\|[^}]*\}\}/gi) || [];
+
+  for (const template of templates) {
+    const params = template
+      .replace(/^\{\{\s*fr-verbe-flexion\s*\|/i, '')
+      .replace(/\}\}\s*$/, '')
+      .split('|')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    for (const param of params) {
+      if (param.includes('=')) continue;
+      if (/^[\p{L}\p{M}'’.\- ]+$/u.test(param)) return param;
+    }
+
+    const named = params.find((param) => /^verbe\s*=/i.test(param));
+    if (named) return named.replace(/^verbe\s*=/i, '').trim();
+  }
+
+  const simple = text.match(/\{\{\s*(?:fr-verbe|verbe fr)\s*\|\s*([^|}]+)/i);
+  if (simple) return simple[1].trim();
+
+  const link = text.match(/de\s*\[\[([^\]|#]+)/i);
+  if (link) return link[1].trim();
+
+  return null;
+}
+
+/**
  * Turn wikitext into a small dictionary record.
  * Returns null when nothing useful is found.
  */
@@ -72,12 +110,14 @@ export function parseFrenchEntry(wikitext = '', word = '') {
     if (!genderMatch && !pronunciationMatch) continue;
 
     const gender = genderMatch ? genderMatch[1].toLowerCase() : null;
+    const infinitive = /^verbe/i.test(section.pos) ? extractFrenchInfinitive(body) : null;
 
     return {
       gender,
       genderLabel: gender ? GENDER_LABELS[gender] ?? gender : null,
       partOfSpeech: POS_LABELS[section.pos] ?? section.pos,
       pronunciation: pronunciationMatch ? pronunciationMatch[1].trim() : null,
+      infinitive,
       source: 'fr.wiktionary.org',
       sourceUrl: `https://fr.wiktionary.org/wiki/${encodeURIComponent(normalizeText(word))}`,
       license: 'CC BY-SA 4.0',
@@ -88,7 +128,9 @@ export function parseFrenchEntry(wikitext = '', word = '') {
 }
 
 function cacheKey(word, language) {
-  return `${language}:${fold(word, language)}`;
+  // v2 records include the infinitive; old cached records are ignored so a
+  // one-time refresh can fill in dictionary forms for verbs saved earlier.
+  return `v2:${language}:${fold(word, language)}`;
 }
 
 /**

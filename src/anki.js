@@ -83,15 +83,30 @@ function hostname(entry) {
 }
 
 /** Grammar badges as one short line, e.g. "masculin · nom · /ʃa/". */
-function grammarLine(entry) {
+function grammarLine(entry, includePronunciation = true) {
   if (!entry.dictionary) return '';
   return [
     entry.dictionary.genderLabel,
     entry.dictionary.partOfSpeech,
-    entry.dictionary.pronunciation ? `/${entry.dictionary.pronunciation}/` : null,
+    includePronunciation && entry.dictionary.pronunciation
+      ? `/${entry.dictionary.pronunciation}/`
+      : null,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * Front side of a card must not reveal the answer. IPA gives away the spoken
+ * word, so it stays on the back (in "Extra Info") only.
+ */
+export function frontGrammarLine(entry) {
+  return grammarLine(entry, false);
+}
+
+/** The dictionary form is easier to look up than a conjugated form. */
+export function answerWord(entry) {
+  return entry.dictionary?.infinitive || entry.word;
 }
 
 /** Sentence with the target word replaced by a blank, for the cloze-style card. */
@@ -113,11 +128,14 @@ export function blankWord(sentence = '', word = '') {
  */
 export function buildFields(entry, fieldNames = ['Front', 'Back']) {
   const grammar = grammarLine(entry);
+  const frontGrammar = frontGrammarLine(entry);
   const source = entry.title || hostname(entry);
   const sentence = entry.sentence || '';
+  const infinitive = answerWord(entry);
 
   const extra = [
     grammar ? `Grammar: ${grammar}` : '',
+    infinitive !== entry.word ? `Dictionary form: ${escapeHtml(infinitive)}` : '',
     source ? `<a href="${escapeHtml(entry.url)}">${escapeHtml(source)}</a>` : '',
     entry.dictionary?.source
       ? `Grammar source: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})`
@@ -130,6 +148,9 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
   // Standard Basic model.
   if (fieldNames.includes('Front') && fieldNames.includes('Back')) {
     const back = [];
+    if (infinitive !== entry.word) {
+      back.push(`<div class="dword">${escapeHtml(infinitive)}</div>`);
+    }
     if (sentence) back.push(`<div class="dsentence">${escapeHtml(sentence)}</div>`);
     if (source) {
       back.push(
@@ -146,7 +167,7 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
     }
     return {
       Front: `${imageHtml(entry)}<div class="dword">${escapeHtml(entry.word)}</div>${
-        grammar ? `<div class="dgrammar">${escapeHtml(grammar)}</div>` : ''
+        frontGrammar ? `<div class="dgrammar">${escapeHtml(frontGrammar)}</div>` : ''
       }`,
       Back: back.join(''),
     };
@@ -157,8 +178,8 @@ export function buildFields(entry, fieldNames = ['Front', 'Back']) {
     return {
       'Front (Example with word blanked out or missing)': blankWord(sentence, entry.word),
       'Front (Picture)': imageHtml(entry),
-      'Front (Definitions, base word, etc.)': escapeHtml(grammar),
-      [ALL_PURPOSE_WORD]: escapeHtml(entry.word),
+      'Front (Definitions, base word, etc.)': escapeHtml(frontGrammar),
+      [ALL_PURPOSE_WORD]: escapeHtml(infinitive),
       '- The full sentence (no words blanked out)': escapeHtml(sentence),
       [ALL_PURPOSE_EXTRA]: extra,
       '• Make 2 cards? (y = yes, blank = no)': '',

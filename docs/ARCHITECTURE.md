@@ -33,7 +33,7 @@ Webpage  ──selection──>  content.js  ──message──>  background.js
 | `src/content.js` | Reads the selected text and one nearby paragraph | It is the only part that touches the webpage |
 | `src/background.js` | Listens for the right-click and coordinates saving | It keeps working after the popup is closed |
 | `src/core.js` | Cleans text, finds a sentence, builds a dedupe key | Pure rules, easy to test without a browser |
-| `src/dictionary.js` | Asks French Wiktionary for gender/POS/IPA | Optional grammar hints, with a pure parser and local cache |
+| `src/dictionary.js` | Asks French Wiktionary for gender/POS/IPA and the infinitive of conjugated verbs | Optional grammar hints, with a pure parser and local cache |
 | `src/filter.js` | Searches, filters and sorts the library | Pure rules, shared by the library page and its tests |
 | `src/picturability.js` | Decides if a word is worth photographing | Small explainable rules, not an AI model |
 | `src/images/provider.js` | Fetches and parses Wikimedia candidates | One contract, free images, author and licence kept |
@@ -159,6 +159,11 @@ The bridge is intentionally small and safe:
 - a chosen picture is uploaded once with `storeMediaFile` at about 960px, then
   referenced by filename: `Front (Picture)` on All-Purpose cards, front of Basic
 - picture author and licence are added to the note as credit
+- the front never includes IPA: pronunciation would reveal the word before you
+  try to recall it. It is placed in `Extra Info` (or the Basic back) instead.
+- a conjugated French verb is replaced by its infinitive on the answer field;
+  `src/dictionary.js` reads `{{fr-verbe-flexion|manger|…}}` at save time, and a
+  one-time startup migration refreshes verb cards saved by older versions.
 - duplicates are detected by Anki and reported as "already in Anki"
 - if Anki is closed, nothing is lost — the entry stays in IndexedDB
 

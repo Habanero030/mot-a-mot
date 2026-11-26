@@ -8,6 +8,7 @@ import { DEFAULT_LANGUAGE, isSupportedLanguage } from './languages.js';
 const KEY = 'learningLanguage';
 const DICTIONARY_KEY = 'dictionaryLookup';
 const IMAGE_KEY = 'imageLookup';
+const INFINITIVE_MIGRATION_KEY = 'infinitiveMigrationDone';
 
 export async function getLearningLanguage() {
   const stored = await browser.storage.local.get(KEY);
@@ -45,4 +46,17 @@ export async function isImageLookupEnabled() {
 export async function setImageLookupEnabled(enabled) {
   await browser.storage.local.set({ [IMAGE_KEY]: Boolean(enabled) });
   return Boolean(enabled);
+}
+
+/**
+ * One-time marker for the upgrade that added French infinitive extraction.
+ * Old cached grammar records have no `infinitive`, so they need a fresh lookup.
+ */
+export async function wasInfinitiveMigrationDone() {
+  const stored = await browser.storage.local.get(INFINITIVE_MIGRATION_KEY);
+  return stored[INFINITIVE_MIGRATION_KEY] === true;
+}
+
+export async function markInfinitiveMigrationDone() {
+  await browser.storage.local.set({ [INFINITIVE_MIGRATION_KEY]: true });
 }

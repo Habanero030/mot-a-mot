@@ -9,6 +9,8 @@ import {
   imageFileName,
   imageHtml,
   imageCreditHtml,
+  frontGrammarLine,
+  answerWord,
   pickModelName,
   DECK_NAME,
 } from '../src/anki.js';
@@ -31,12 +33,46 @@ const entry = {
   },
 };
 
-test('buildAnkiNote puts the word and grammar on the front', () => {
+test('buildAnkiNote puts the word and grammar on the front, but no IPA', () => {
   const note = buildAnkiNote(entry);
   assert.equal(note.deckName, DECK_NAME);
   assert.equal(note.modelName, 'Basic');
   assert.match(note.fields.Front, /chat/);
-  assert.match(note.fields.Front, /masculin · nom · \/ʃa\//);
+  assert.match(note.fields.Front, /masculin · nom/);
+  assert.doesNotMatch(note.fields.Front, /ʃa/);
+});
+
+test('IPA stays on the back where it cannot give away the front', () => {
+  const note = buildAnkiNote(entry, '3. All-Purpose Card', ALL_PURPOSE_FIELDS);
+  assert.doesNotMatch(note.fields['Front (Definitions, base word, etc.)'], /ʃa/);
+  assert.match(
+    note.fields['- Extra Info (Pronunciation, personal connections, conjugations, etc)'],
+    /\/ʃa\//,
+  );
+  assert.equal(frontGrammarLine(entry), 'masculin · nom');
+});
+
+test('the dictionary form replaces a conjugated verb on the answer side', () => {
+  const verbEntry = {
+    ...entry,
+    word: 'mangeais',
+    sentence: 'Je mangeais une pomme.',
+    dictionary: { ...entry.dictionary, partOfSpeech: 'verbe', infinitive: 'manger' },
+  };
+  assert.equal(answerWord(verbEntry), 'manger');
+  assert.equal(answerWord(entry), 'chat');
+
+  const note = buildAnkiNote(verbEntry, '3. All-Purpose Card', ALL_PURPOSE_FIELDS);
+  assert.equal(note.fields['Back (a single word/phrase, no context)'], 'manger');
+  assert.equal(note.fields['Front (Example with word blanked out or missing)'], 'Je ____ une pomme.');
+  assert.match(
+    note.fields['- Extra Info (Pronunciation, personal connections, conjugations, etc)'],
+    /Dictionary form: manger/,
+  );
+
+  const basic = buildAnkiNote(verbEntry);
+  assert.match(basic.fields.Front, /mangeais/);
+  assert.match(basic.fields.Back, /<div class="dword">manger<\/div>/);
 });
 
 test('buildAnkiNote puts sentence, source and credit on the back', () => {

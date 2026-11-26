@@ -133,12 +133,24 @@ browser.
 42. In Anki, confirm a deck named **mot-à-mot** exists. The note uses
     **3. All-Purpose Card** if that type is in your profile:
     - `Front (Example with word blanked out)` shows the sentence with `____`
-    - `Front (Definitions, base word, etc.)` shows the grammar badges
-    - `Back (a single word/phrase)` shows the word
+    - `Front (Definitions, base word, etc.)` shows grammar badges **without IPA**
+    - `Back (a single word/phrase)` shows the word, or the infinitive for a
+      conjugated French verb
     - `Full sentence` shows the unmodified sentence
-    - `Extra Info` shows the source link and Wiktionary credit
+    - `Extra Info` shows IPA, the dictionary form when different, the source
+      link and Wiktionary credit
     - Tags include `mot-a-mot`, the language, and possibly `gender-m`
     If that type is absent, a **Basic** note with the same information is used.
+
+### French verbs and pronunciation
+
+42a. Save a conjugated French verb such as `mangeais` with grammar lookup on.
+     Expected: the card's grammar data includes `infinitive: manger`.
+42b. Send it to Anki. Expected: `Back (a single word/phrase)` reads `manger`, the
+     front blank sentence reads `Je ____ une pomme.`, and IPA appears only in
+     `Extra Info`, never on the front.
+42c. Reload the extension. Expected: a verb saved before this version is upgraded
+     automatically and its Anki answer now shows the infinitive.
 
 ### Duplicates
 

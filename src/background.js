@@ -6,8 +6,13 @@
  * entry with the pure rules, and saves it to IndexedDB.
  */
 import { buildEntry } from './core.js';
-import { addEntry, getByDedupeKey } from './storage.js';
-import { getLearningLanguage, isDictionaryLookupEnabled } from './settings.js';
+import { addEntry, getAllEntries, getByDedupeKey, putEntry } from './storage.js';
+import {
+  getLearningLanguage,
+  isDictionaryLookupEnabled,
+  markInfinitiveMigrationDone,
+  wasInfinitiveMigrationDone,
+} from './settings.js';
 import { lookup } from './dictionary.js';
 
 const MENU_ID = 'add-to-mot-a-mot';
@@ -23,8 +28,33 @@ async function setupMenu() {
   });
 }
 
-browser.runtime.onInstalled.addListener(setupMenu);
-browser.runtime.onStartup.addListener(setupMenu);
+/**
+ * One-time upgrade for verb cards saved before infinitive extraction existed.
+ * Old cached grammar records did not contain `infinitive`, so we look those
+ * verbs up again. A failure here is harmless: the entry keeps its old record.
+ */
+async function refreshVerbInfinitives() {
+  if (await wasInfinitiveMigrationDone()) return;
+  if (!(await isDictionaryLookupEnabled())) return; // retry when grammar lookup is back on
+
+  const entries = await getAllEntries();
+  for (const entry of entries) {
+    if (entry.dictionary?.partOfSpeech !== 'verbe' || entry.dictionary.infinitive) continue;
+    const fresh = await lookup(entry.word, entry.language);
+    if (fresh?.infinitive) await putEntry({ ...entry, dictionary: fresh });
+  }
+  await markInfinitiveMigrationDone();
+}
+
+function startBackground() {
+  setupMenu().catch((error) => console.error('Could not set up context menu', error));
+  refreshVerbInfinitives().catch((error) =>
+    console.debug('Could not refresh verb infinitives', error),
+  );
+}
+
+browser.runtime.onInstalled.addListener(startBackground);
+browser.runtime.onStartup.addListener(startBackground);
 
 function notify(message) {
   try {
