@@ -12,6 +12,7 @@ zip -r -q "$OUTPUT" \
   background.html \
   popup.html \
   options.html \
+  library.html \
   styles.css \
   src \
   README.md \

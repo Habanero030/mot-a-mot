@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mot-à-mot library</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="options">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">mà</span>
+        <div>
+          <h1>Your library</h1>
+          <p class="tagline">Every word you have collected, ready for Anki.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="options-main">
+      <section class="panel" aria-label="Library controls">
+        <div class="controls">
+          <div class="field control-search">
+            <label for="search">Search</label>
+            <input id="search" type="search" placeholder="Word or sentence…" />
+          </div>
+          <div class="field">
+            <label for="language-filter">Language</label>
+            <select id="language-filter"></select>
+          </div>
+          <div class="field">
+            <label for="sort">Sort</label>
+            <select id="sort">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="alpha">A → Z</option>
+            </select>
+          </div>
+        </div>
+        <div class="row between library-summary">
+          <span id="summary" class="muted">0 words</span>
+          <button id="send-all" class="primary-button" type="button">Send all shown to Anki</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="entries" class="cards library-cards" aria-label="Saved words"></section>
+      <p id="empty" class="empty" hidden>No words match these filters yet.</p>
+    </main>
+
+    <dialog id="edit-dialog" class="modal" aria-labelledby="edit-heading">
+      <form id="edit-form" class="modal-panel">
+        <h2 id="edit-heading">Edit word</h2>
+        <input id="edit-id" type="hidden" />
+        <div class="field">
+          <label for="edit-word">Word or phrase</label>
+          <input id="edit-word" type="text" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="edit-sentence">Sentence</label>
+          <textarea id="edit-sentence" rows="3"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="edit-cancel" type="button" class="card-action">Cancel</button>
+          <button type="submit" class="primary-button">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="src/library.js"></script>
+  </body>
+</html>

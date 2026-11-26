@@ -7,7 +7,9 @@ need to know browser internals to read it.
 
 A small content script reads what you selected, an always-on background page
 turns that selection into a vocabulary entry, and IndexedDB keeps the entries on
-your device. The popup and options pages are just windows onto that data.
+your device. The popup, options and library pages are just windows onto that
+data. When you are ready to study, a small bridge hands words to Anki running on
+the same machine.
 
 ```text
 Webpage  ──selection──>  content.js  ──message──>  background.js
@@ -18,7 +20,9 @@ Webpage  ──selection──>  content.js  ──message──>  background.js
                                                       │
                                            IndexedDB on this device
                                                       │
-                                     popup.js / options.js read it
+                                     popup.js / options.js / library.js read and edit it
+                                                       │
+                                            anki.js ──HTTP──> AnkiConnect
 ```
 
 ## The moving parts
@@ -30,9 +34,12 @@ Webpage  ──selection──>  content.js  ──message──>  background.js
 | `src/background.js` | Listens for the right-click and coordinates saving | It keeps working after the popup is closed |
 | `src/core.js` | Cleans text, finds a sentence, builds a dedupe key | Pure rules, easy to test without a browser |
 | `src/dictionary.js` | Asks French Wiktionary for gender/POS/IPA | Optional grammar hints, with a pure parser and local cache |
+| `src/filter.js` | Searches, filters and sorts the library | Pure rules, shared by the library page and its tests |
+| `src/anki.js` | Builds Anki notes and talks to AnkiConnect | One small local HTTP call, no account or cloud |
+| `src/ui.js` | Builds one vocabulary card as DOM | Popup and library share exactly the same card |
 | `src/storage.js` | Small IndexedDB helper | Stores entries, lookup cache, and guards against duplicates |
 | `src/settings.js` | Stores the chosen learning language | One preference does not need a database |
-| `src/popup.js` / `src/options.js` | Show recent words and settings | Thin screens, no business logic |
+| `src/popup.js` / `src/options.js` / `src/library.js` | Thin screens | Render data and wire buttons; no business logic |
 
 ## What happens when you right-click
 
@@ -108,6 +115,14 @@ test sentence detection and duplicate keys with `node --test` in a fraction of
 a second. It also means a future Firefox MV3 migration or a different client
 does not require rewriting the learning logic.
 
+### 7. Why a separate library page?
+
+The popup is deliberately tiny: it shows the eight most recent words and one
+button per action. A full library deserves room for search, filters, sorting,
+and an edit dialog. Rather than cram those into a 372px popup, `library.html`
+opens as a normal tab. Both screens use the same `ui.js` card renderer and the
+same storage functions, so they cannot drift apart visually or logically.
+
 ### 8. Why ask Wiktionary at save time?
 
 You wanted grammar information such as gender without a paid API or AI. The
@@ -121,7 +136,25 @@ If lookup is off, the extension makes no dictionary request at all. Other
 languages are not queried yet; the provider is structured so they can be added
 one at a time.
 
-### 9. Why no backend, account, or AI in version 1?
+### 9. Why hand words to Anki instead of building our own reviewer?
+
+Spaced repetition is a solved problem, and Anki is excellent at it. Rebuilding
+a scheduler inside a browser popup would take a lot of work and still be worse.
+So mot-à-mot stays a *collector* and becomes a *feeder*: one local HTTP call to
+the free AnkiConnect add-on creates a note in a `mot-à-mot` deck.
+
+The bridge is intentionally small and safe:
+
+- it only ever talks to `127.0.0.1:8765` on your own computer
+- note fields are HTML-escaped, so text scraped from a webpage cannot inject
+  markup into your cards
+- duplicates are detected by Anki and reported as "already in Anki"
+- if Anki is closed, nothing is lost — the entry stays in IndexedDB
+
+The note builder is a pure function, so its output is covered by unit tests
+without needing Anki installed.
+
+### 10. Why no backend, account, or AI?
 
 Collecting and reviewing words works offline: there is no signup, no API key,
 and nothing to pay for. The optional French grammar lookup is the one deliberate
@@ -139,8 +172,8 @@ There are two levels:
 - **Entry language** — stored on each word forever.
 
 You can study French today, switch to Spanish tomorrow, and keep both libraries
-intact. Later phases can filter the full library by language without any data
-migration.
+intact. The library's language filter already uses this stored value, so no data
+migration is needed.
 
 ## Where images will fit later
 
@@ -174,8 +207,9 @@ a reserved seat at the table.
 
 ## What we deliberately left out
 
-- No image search yet
-- No Anki export yet
+- No image suggestions yet
+- No built-in review mode (Anki is the reviewer)
+- No file-based Anki export (possible fallback later)
 - No AI or translation calls
 - No account, sync, or server
 - No build tooling or framework

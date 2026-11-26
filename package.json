@@ -1,14 +1,14 @@
 {
   "name": "mot-a-mot-extension",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Firefox extension for collecting vocabulary as image-first flashcards.",
   "license": "MIT",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/core.js && node --check src/dictionary.js && node --check src/storage.js && node --check src/settings.js && node --check src/languages.js && node --check src/background.js && node --check src/popup.js && node --check src/options.js && node --check src/content.js",
-    "build:xpi": "zip -r -q mot-a-mot.xpi manifest.json background.html popup.html options.html styles.css src README.md LICENSE"
+    "check": "node --check src/core.js && node --check src/dictionary.js && node --check src/filter.js && node --check src/anki.js && node --check src/ui.js && node --check src/library.js && node --check src/storage.js && node --check src/settings.js && node --check src/languages.js && node --check src/background.js && node --check src/popup.js && node --check src/options.js && node --check src/content.js",
+    "build:xpi": "bash scripts/release.sh"
   },
   "engines": {
     "node": ">=18"

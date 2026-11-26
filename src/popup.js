@@ -1,102 +1,14 @@
 import { deleteEntry, getAllEntries } from './storage.js';
 import { getLearningLanguage } from './settings.js';
 import { getLanguage } from './languages.js';
+import { createEntryCard } from './ui.js';
+import { sendToAnki } from './anki.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-function sourceLabel(entry) {
-  if (entry.title) return entry.title;
-  try {
-    return new URL(entry.url).hostname;
-  } catch {
-    return entry.url || 'unknown page';
-  }
-}
-
-function makeGrammar(entry) {
-  const dictionary = entry.dictionary;
-  if (!dictionary) return null;
-
-  const row = document.createElement('div');
-  row.className = 'card-grammar';
-
-  const parts = [dictionary.genderLabel, dictionary.partOfSpeech].filter(Boolean);
-  for (const part of parts) {
-    const pill = document.createElement('span');
-    pill.className = 'grammar-pill';
-    pill.textContent = part;
-    row.append(pill);
-  }
-
-  if (dictionary.pronunciation) {
-    const ipa = document.createElement('span');
-    ipa.className = 'grammar-pill pronunciation';
-    ipa.textContent = `/${dictionary.pronunciation}/`;
-    ipa.title = `Pronunciation from ${dictionary.source}`;
-    row.append(ipa);
-  }
-
-  return row.hasChildNodes() ? row : null;
-}
-
-function makeDeleteButton(entry) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'card-delete';
-  button.dataset.id = entry.id;
-  button.dataset.word = entry.word;
-  button.textContent = 'Delete';
-  button.setAttribute('aria-label', `Delete ${entry.word}`);
-  button.title = `Delete ${entry.word}`;
-  return button;
-}
-
-function makeCard(entry) {
-  const card = document.createElement('article');
-  card.className = 'card';
-
-  const header = document.createElement('div');
-  header.className = 'card-header';
-
-  const word = document.createElement('div');
-  word.className = 'card-word';
-  word.textContent = entry.word;
-
-  header.append(word, makeDeleteButton(entry));
-  card.append(header);
-
-  if (entry.sentence) {
-    const sentence = document.createElement('p');
-    sentence.className = 'card-sentence';
-    sentence.textContent = entry.sentence;
-    card.append(sentence);
-  }
-
-  const grammar = makeGrammar(entry);
-  if (grammar) card.append(grammar);
-
-  const meta = document.createElement('div');
-  meta.className = 'card-meta';
-
-  const language = document.createElement('span');
-  language.textContent = entry.language.toUpperCase();
-
-  const dot = document.createElement('span');
-  dot.className = 'dot';
-  dot.setAttribute('aria-hidden', 'true');
-
-  const source = document.createElement('span');
-  source.className = 'card-source';
-  source.textContent = sourceLabel(entry);
-  source.title = sourceLabel(entry);
-
-  const date = document.createElement('span');
-  date.textContent = new Date(entry.createdAt).toLocaleDateString();
-
-  meta.append(language, dot, source, dot.cloneNode(true), date);
-  card.append(meta);
-  return card;
-}
+let currentEntries = [];
+let pendingDeleteId = null;
+let pendingResetTimer = null;
 
 async function render() {
   const [languageCode, entries] = await Promise.all([
@@ -104,6 +16,7 @@ async function render() {
     getAllEntries(),
   ]);
 
+  currentEntries = entries;
   const language = getLanguage(languageCode);
   $('#language-label').textContent = language
     ? `${language.native} · ${language.label}`
@@ -112,18 +25,26 @@ async function render() {
   $('#count').textContent = String(entries.length);
 
   const container = $('#entries');
-  container.replaceChildren(...entries.slice(0, 8).map(makeCard));
+  container.replaceChildren(...entries.slice(0, 8).map((entry) => createEntryCard(entry)));
   $('#empty').hidden = entries.length > 0;
 }
 
-// Two-step delete: first click asks "Sure?", second click removes the entry.
-let pendingDeleteId = null;
-let pendingResetTimer = null;
+function safeRender() {
+  render().catch((error) => console.error('Could not render popup', error));
+}
 
-$('#entries').addEventListener('click', async (event) => {
-  const button = event.target.closest('.card-delete');
-  if (!button) return;
+function setStatus(message, isError = false) {
+  const status = $('#status');
+  status.textContent = message;
+  status.classList.toggle('is-error', isError);
+}
 
+function resetDeleteButton(button) {
+  button.textContent = 'Delete';
+  button.classList.remove('confirming');
+}
+
+async function handleDelete(button) {
   const id = button.dataset.id;
 
   if (pendingDeleteId !== id) {
@@ -134,8 +55,7 @@ $('#entries').addEventListener('click', async (event) => {
     pendingResetTimer = setTimeout(() => {
       if (pendingDeleteId === id) {
         pendingDeleteId = null;
-        button.textContent = 'Delete';
-        button.classList.remove('confirming');
+        resetDeleteButton(button);
       }
     }, 4000);
     return;
@@ -151,24 +71,56 @@ $('#entries').addEventListener('click', async (event) => {
     browser.runtime
       .sendMessage({ type: 'motamot:changed', reason: 'deleted' })
       .catch(() => {});
+    setStatus('Word deleted.');
     safeRender();
   } catch (error) {
     console.error('Could not delete entry', error);
     button.disabled = false;
-    button.textContent = 'Retry';
+    resetDeleteButton(button);
+    setStatus('Could not delete that word.', true);
   }
+}
+
+async function handleAnki(button) {
+  const entry = currentEntries.find((item) => item.id === button.dataset.id);
+  if (!entry) return;
+
+  button.disabled = true;
+  button.textContent = 'Sending…';
+  setStatus('Sending to Anki…');
+
+  try {
+    await sendToAnki(entry);
+    setStatus(`“${entry.word}” sent to Anki.`);
+    button.textContent = 'Sent ✓';
+  } catch (error) {
+    console.error('Could not send to Anki', error);
+    setStatus(error.message || 'Could not reach Anki.', true);
+    button.textContent = 'Retry';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#entries').addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+
+  if (button.dataset.action === 'delete') await handleDelete(button);
+  if (button.dataset.action === 'anki') await handleAnki(button);
 });
 
 function openOptions() {
   browser.runtime.openOptionsPage();
 }
 
+function openLibrary() {
+  browser.tabs.create({ url: browser.runtime.getURL('library.html') });
+}
+
 $('#open-options').addEventListener('click', openOptions);
 $('#open-options-footer').addEventListener('click', openOptions);
-
-function safeRender() {
-  render().catch((error) => console.error('Could not render popup', error));
-}
+$('#open-library').addEventListener('click', openLibrary);
 
 browser.runtime.onMessage.addListener((message) => {
   if (message?.type === 'motamot:changed') safeRender();

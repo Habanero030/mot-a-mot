@@ -70,7 +70,7 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 
 ---
 
-## Phase 1.5 — French grammar hints ✅ (current)
+## Phase 1.5 — French grammar hints ✅ complete
 
 **Goal:** automatically show grammatical information without a paid API or AI.
 
@@ -101,37 +101,70 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 
 ---
 
-## Phase 2 — Library management 🚧 started
+## Phase 2 — Library management ✅ complete
 
 **Goal:** make the collected library actually usable.
 
-### Work
+### Included
 
-- ✅ Delete an entry with a two-click confirmation (available in the popup from
-  v0.2.1).
-- A full library view (options page tab or dedicated `library.html`), not just
-  the 8 recent cards.
-- Edit a word or sentence.
-- Search by word and filter by language.
-- Sort by newest, oldest, or alphabetical.
-- Popup "View all" link into the library.
+1. Delete an entry with a two-click confirmation (popup since v0.2.1, library
+   since v0.3.0).
+2. A full `library.html` page reachable from the popup's **View all** button.
+3. Edit a word or its example sentence in a modal dialog.
+4. Search across word and sentence; filter by language; sort newest, oldest, or
+   alphabetical (`src/filter.js`, pure and unit-tested).
+5. `dedupeKey` is recomputed on edit; editing to an existing word is rejected
+   with a friendly message instead of an IndexedDB constraint error.
+6. Card rendering moved into `src/ui.js` so popup and library share one look.
 
 ### Architecture notes
 
-- Reuse `putEntry()` and `deleteEntry()` in `storage.js`; they already exist in
-  the Phase 1 API.
-- When a word is edited, recompute `dedupeKey` in `core.js` and let the unique
-  index reject a collision with a friendly message.
-- Keep rendering in `src/ui/` helpers; do not put save logic into DOM handlers.
+- `putEntry()` and `deleteEntry()` in `storage.js` already existed in the
+  Phase 1 API and are now used by both the popup and the library.
+- All filtering/sorting lives in a pure module, so the DOM handlers only wire
+  events and call storage.
+- The edit dialog uses the native `<dialog>` element with `showModal()`.
 
 ### Acceptance criteria
 
-- [ ] Every saved entry is reachable from the library.
-- [ ] Editing changes the word/sentence and updates `updatedAt`.
-- [ ] Editing to a duplicate is rejected clearly.
-- [x] Deleting removes the entry after confirmation (v0.2.1).
-- [ ] Search and language filter work together.
-- [ ] Tests cover dedupe-key recalculation on edit.
+- [x] Every saved entry is reachable from the library.
+- [x] Editing changes the word/sentence and updates `updatedAt`.
+- [x] Editing to a duplicate is rejected clearly.
+- [x] Deleting removes the entry after confirmation.
+- [x] Search and language filter work together.
+- [x] Unit tests cover the filter/sort rules.
+
+---
+
+## Phase 2.5 — AnkiConnect handoff ✅ (current)
+
+**Goal:** get words into a real spaced-repetition system quickly, without
+building our own reviewer.
+
+### Included
+
+1. `src/anki.js` speaks the free local AnkiConnect API on `127.0.0.1:8765`.
+2. A `Send to Anki` button on every card in the popup and library.
+3. `Send all shown to Anki` respects the active search and filters.
+4. Notes go into a `mot-à-mot` deck using Anki's built-in **Basic** model:
+   word + grammar on the front, sentence, source link and credit on the back.
+5. Tags include `mot-a-mot`, the language, and gender when known.
+6. All text is HTML-escaped before being sent, so a page cannot inject markup.
+7. Duplicate notes are reported as **In Anki ✓** rather than an error.
+8. A closed or missing Anki shows a clear, non-destructive error.
+
+### Explicitly not included
+
+- A built-in review mode (Anki remains the reviewer)
+- File-based export (possible later as a fallback)
+- Cloud sync or an AnkiWeb account
+
+### Acceptance criteria
+
+- [x] One click sends a word to a running Anki with AnkiConnect installed.
+- [x] The deck and note fields are predictable and attributed.
+- [x] Nothing leaves the machine except the local loopback request.
+- [x] Unit tests cover the pure note builder and HTML escaping.
 
 ---
 
@@ -182,7 +215,8 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 
 ## Later / optional (not scheduled)
 
-- Anki export (write a local package the user imports themselves)
+- File-based Anki export as a fallback when Anki is not running
+- Custom Anki note types (for example a cloze or image-front model)
 - Manifest V3 migration for wider browser support
 - Chrome/Edge support behind a compatibility check
 - Sync between devices, only if users explicitly ask for it

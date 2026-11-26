@@ -11,8 +11,10 @@ npm test
 npm run check
 ```
 
-`npm test` covers text cleanup, sentence extraction, dedupe keys, and entry
-building. `npm run check` parses every JavaScript file. Neither needs a browser.
+`npm test` covers text cleanup, sentence extraction, dedupe keys, entry
+building, the Wiktionary parser, library filtering/sorting, Anki note building
+and HTML escaping. `npm run check` parses every JavaScript file. Neither needs a
+browser.
 
 ## Phase 1: collection
 
@@ -91,13 +93,62 @@ building. `npm run check` parses every JavaScript file. Neither needs a browser.
 
 28. Confirm the Options page links to the CC BY-SA 4.0 license.
 
-## Phase 2: library (when implemented)
+## Phase 2: library
 
-- [ ] Every saved word is visible in the full library.
-- [ ] Edit a word and see the change everywhere.
-- [ ] Try editing to an existing word and see a clear duplicate message.
-- [x] Delete a word with the two-click confirmation and see it disappear (v0.2.1).
-- [ ] Search plus language filter return the expected subset.
+### Full view and filters
+
+29. Click **View all** in the popup footer. Expected: a full library tab opens
+    with every saved word.
+30. Type part of a word or sentence in **Search**. Expected: only matching cards
+    remain, and the summary shows "N of M words".
+31. Choose a language in **Language**. Expected: search and language filter work
+    together.
+32. Try **Sort**: Newest first, Oldest first, and A → Z. Expected: the order
+    changes accordingly.
+
+### Edit
+
+33. Click **Edit** on a card. Expected: a dialog opens with the current word and
+    sentence.
+34. Change both fields and save. Expected: the card updates in the library and
+    in the popup.
+35. Edit a word so that it equals another word in the same language. Expected: a
+    clear "already in your library" message, and no change is made.
+36. Click **Cancel**. Expected: nothing changes.
+
+### Delete
+
+37. Click **Delete** once. Expected: the button changes to **Sure?**
+38. Wait four seconds. Expected: it changes back to **Delete**.
+39. Click **Delete** twice quickly. Expected: the entry disappears from the
+    library and the popup.
+
+## Phase 2.5: AnkiConnect
+
+### Setup
+
+40. Install Anki and the AnkiConnect add-on (code `2055492159`), then restart
+    Anki and leave it open.
+41. Click **Send to Anki** on a card. Expected status: "sent to Anki".
+42. In Anki, confirm a deck named **mot-à-mot** exists with a **Basic** note:
+    - Front shows the word and any grammar badges
+    - Back shows the sentence, a source link, and the Wiktionary credit
+    - Tags include `mot-a-mot`, the language, and possibly `gender-m`
+
+### Duplicates
+
+43. Click **Send to Anki** for the same word again. Expected: "was already in
+    Anki" and the button reads **In Anki ✓**. No second note is created.
+
+### Bulk send
+
+44. Filter the library down to a few words and click **Send all shown to Anki**.
+    Expected: a summary of added vs. already-present words.
+
+### Failure case
+
+45. Close Anki and click **Send to Anki**. Expected: a friendly error, the word
+    stays in the library, and the button can be retried.
 
 ## Phase 3: images (when implemented)
 

@@ -15,7 +15,7 @@ images instead of translations.
 
 ## Current status
 
-**Phase 1.5 plus the first piece of Phase 2.** This version can:
+**Phase 2 — library management + one-click Anki.** This version can:
 
 - show a right-click menu item for selected text
 - save the selected word or phrase
@@ -26,14 +26,16 @@ images instead of translations.
 - prevent the same word from being saved twice in the same language
 - show recently saved words, with grammar badges, in a small popup
 - delete a saved word with a two-click confirmation
+- browse a **full library** with search, language filter, and sorting
+- **edit** the word or sentence of any saved entry
+- **send words to Anki** with one click, through the free AnkiConnect add-on
 
-Not built yet, on purpose: the full library view, editing, search/filters,
-image search, flashcard review, Anki export, AI features, accounts, and sync.
-See [the development plan](docs/DEVELOPMENT_PLAN.md).
+Not built yet, on purpose: image suggestions, built-in flashcard review, AI
+features, accounts, and sync. See [the development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Install from GitHub
 
-Each GitHub Release contains a `mot-a-mot.xpi` file.
+Each GitHub Release contains a `mot-a-mot-<version>.xpi` file.
 
 ### Firefox Release (the normal Firefox)
 
@@ -81,6 +83,9 @@ Or manually, open `about:debugging#/runtime/this-firefox`, click
 3. Right-click → **Add to mot-à-mot**.
 4. Open the toolbar popup. French entries show badges such as `masculin`,
    `nom`, and `/ʃa/`.
+5. Click **View all** to open the full library. Search, filter, sort, edit, or
+   delete any entry there.
+6. With Anki open and AnkiConnect installed, click **Send to Anki** on a card.
 
 A full manual checklist lives in [docs/TESTING.md](docs/TESTING.md).
 
@@ -96,6 +101,35 @@ sent to Wikimedia at save time. Results are cached in IndexedDB for 30 days.
 You can switch the lookup off in Options; mot-à-mot will then make no dictionary
 request. Saved words, sentences, page titles and URLs always stay on your device.
 
+## Sending words to Anki
+
+mot-à-mot does not try to replace Anki — it feeds it. The **Send to Anki** button
+uses [AnkiConnect](https://ankiweb.net/shared/info/2055492159), a free community
+add-on that exposes a small local API on `http://127.0.0.1:8765`.
+
+### One-time setup
+
+1. Install [Anki](https://apps.ankiweb.net/) on your computer.
+2. In Anki: **Tools → Add-ons → Get Add-ons…**, enter code `2055492159`, and
+   restart Anki.
+3. Keep Anki running while you send words.
+
+### How it works
+
+- A deck called **mot-à-mot** is created automatically if it does not exist.
+- Each word becomes one **Basic** note:
+  - **Front:** the word plus grammar badges (for example `masculin · nom · /ʃa/`)
+  - **Back:** the example sentence, a link to the source page, and a Wiktionary
+    credit when grammar data is present
+- Tags include `mot-a-mot`, the language code, and a gender tag when known.
+- Duplicate words are not added twice; the button reports **In Anki ✓** instead.
+- **Send all shown to Anki** sends every entry currently visible after your
+  search and filters.
+
+This is entirely local: the browser talks only to Anki on your own machine. No
+account, cloud service, or paid API is involved. If Anki is closed, you get a
+friendly message and nothing is lost — the word stays in your library.
+
 ## Why these choices?
 
 The short version:
@@ -108,7 +142,9 @@ The short version:
 - **A tiny content script.** It only reads the selection; all rules live in
   plain functions that can be tested with `node --test`.
 - **Wiktionary API for grammar.** Free, credited, and easy to turn off.
-- **No backend, no account, no paid APIs, no AI in version 1.**
+- **AnkiConnect for spaced repetition.** Reuse a mature reviewer instead of
+  rebuilding one; the bridge is a single small local HTTP call.
+- **No backend, no account, no paid APIs, no AI.**
 
 The longer explanation is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -120,10 +156,15 @@ mot-à-mot/
 ├── background.html            # Host page for the background module
 ├── popup.html                 # Toolbar popup
 ├── options.html               # Language + dictionary settings
+├── library.html               # Full library: search, filter, edit, send to Anki
 ├── styles.css                 # Shared warm/green design system
 ├── src/
 │   ├── core.js                # Pure rules: normalize, sentence, dedupe key
 │   ├── dictionary.js          # Wiktionary fetch + pure wikitext parser
+│   ├── filter.js              # Pure search / filter / sort rules
+│   ├── anki.js                # AnkiConnect bridge + pure note builder
+│   ├── ui.js                  # Shared card renderer
+│   ├── library.js             # Library page logic
 │   ├── storage.js             # Small IndexedDB wrapper
 │   ├── settings.js            # Preferences in browser.storage.local
 │   ├── languages.js           # Supported languages
@@ -143,9 +184,9 @@ mot-à-mot/
 npm run build:xpi
 ```
 
-This creates `mot-a-mot.xpi` using the `zip` command, which is preinstalled on
-most Linux and macOS systems. The GitHub Release workflow does the same thing
-automatically when a `v*` tag is pushed.
+This creates `mot-a-mot-<version>.xpi` using the `zip` command, which is
+preinstalled on most Linux and macOS systems. The GitHub Release workflow does
+the same thing automatically when a `v*` tag is pushed.
 
 ## Contributing
 

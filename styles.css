@@ -199,8 +199,16 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-.card-delete {
-  flex: 0 0 auto;
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.card-action {
   appearance: none;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -213,18 +221,24 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.card-delete:hover {
-  border-color: #d99b93;
-  color: #a33e33;
+.card-action:hover {
+  border-color: var(--green);
+  color: var(--green-dark);
 }
 
-.card-delete.confirming {
+.action-anki {
+  border-color: var(--green);
+  color: var(--green-dark);
+  background: var(--green-soft);
+}
+
+.action-delete.confirming {
   border-color: #a33e33;
   background: #fbece9;
   color: #a33e33;
 }
 
-.card-delete:disabled {
+.card-action:disabled {
   cursor: default;
   opacity: 0.7;
 }
@@ -309,6 +323,21 @@ select:focus-visible {
   margin: 0;
 }
 
+.footer-links {
+  display: flex;
+  gap: 12px;
+}
+
+.popup-status {
+  min-height: 16px;
+  margin: 8px 2px 0;
+  font-size: 11px;
+}
+
+.status.is-error {
+  color: #a33e33;
+}
+
 .options-main .panel {
   padding: 22px;
   margin-bottom: 20px;
@@ -384,6 +413,114 @@ select {
 
 .steps li + li {
   margin-top: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Library view (Phase 2)
+   -------------------------------------------------------------------------- */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.controls .field {
+  flex: 1 1 150px;
+  margin-top: 0;
+}
+
+.controls .control-search {
+  flex: 2 1 240px;
+}
+
+.library-summary {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.library-cards {
+  margin-top: 4px;
+}
+
+.primary-button {
+  appearance: none;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary-button:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.primary-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+input[type='text'],
+input[type='search'],
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+textarea {
+  line-height: 1.5;
+}
+
+/* Edit dialog ------------------------------------------------------------ */
+
+.modal {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: 100%;
+}
+
+.modal::backdrop {
+  background: rgba(20, 30, 24, 0.45);
+}
+
+.modal-panel {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: 0 24px 60px rgba(20, 30, 24, 0.25);
+}
+
+.modal-panel .field:first-of-type {
+  margin-top: 18px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.modal-actions .card-action {
+  padding: 9px 16px;
+  font-size: 12px;
 }
 
 @media (max-width: 420px) {
