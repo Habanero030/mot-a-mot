@@ -35,9 +35,27 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* A fixed size stops Firefox from resizing the popup while entries load.
+   A resizing popup makes the page underneath repaint, which looks like a flicker. */
 body.popup {
   width: 372px;
+  height: 520px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 20px;
+}
+
+body.popup main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.popup .footer {
+  flex: 0 0 auto;
+  margin-top: auto;
 }
 
 body.options {
@@ -525,8 +543,9 @@ textarea {
   font-size: 12px;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 360px) {
   body.popup {
     width: 100%;
+    height: 100vh;
   }
 }
