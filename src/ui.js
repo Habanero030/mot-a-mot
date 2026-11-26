@@ -65,6 +65,12 @@ export function createEntryCard(entry, actions = ['anki', 'delete']) {
   word.className = 'card-word';
   word.textContent = entry.word;
   header.append(word);
+
+  // Delete lives in the top-right corner: it is an occasional, destructive
+  // action, so it should not sit next to the primary "Send to Anki" button.
+  if (actions.includes('delete')) {
+    header.append(actionButton('delete', 'Delete', entry));
+  }
   card.append(header);
 
   if (entry.sentence) {
@@ -98,11 +104,12 @@ export function createEntryCard(entry, actions = ['anki', 'delete']) {
   meta.append(language, dot, source, dot.cloneNode(true), date);
   card.append(meta);
 
-  if (actions.length > 0) {
+  const rowActions = actions.filter((action) => action !== 'delete');
+  if (rowActions.length > 0) {
     const row = document.createElement('div');
     row.className = 'card-actions';
     const labels = { anki: 'Send to Anki', edit: 'Edit', delete: 'Delete' };
-    for (const action of actions) {
+    for (const action of rowActions) {
       if (labels[action]) row.append(actionButton(action, labels[action], entry));
     }
     card.append(row);

@@ -130,10 +130,15 @@ browser.
 40. Install Anki and the AnkiConnect add-on (code `2055492159`), then restart
     Anki and leave it open.
 41. Click **Send to Anki** on a card. Expected status: "sent to Anki".
-42. In Anki, confirm a deck named **mot-à-mot** exists with a **Basic** note:
-    - Front shows the word and any grammar badges
-    - Back shows the sentence, a source link, and the Wiktionary credit
+42. In Anki, confirm a deck named **mot-à-mot** exists. The note uses
+    **3. All-Purpose Card** if that type is in your profile:
+    - `Front (Example with word blanked out)` shows the sentence with `____`
+    - `Front (Definitions, base word, etc.)` shows the grammar badges
+    - `Back (a single word/phrase)` shows the word
+    - `Full sentence` shows the unmodified sentence
+    - `Extra Info` shows the source link and Wiktionary credit
     - Tags include `mot-a-mot`, the language, and possibly `gender-m`
+    If that type is absent, a **Basic** note with the same information is used.
 
 ### Duplicates
 

@@ -190,6 +190,8 @@ select:focus-visible {
 }
 
 .card-word {
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: var(--font-serif);
   font-size: 17px;
   font-weight: 600;

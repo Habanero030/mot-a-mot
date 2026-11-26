@@ -146,8 +146,10 @@ building our own reviewer.
 1. `src/anki.js` speaks the free local AnkiConnect API on `127.0.0.1:8765`.
 2. A `Send to Anki` button on every card in the popup and library.
 3. `Send all shown to Anki` respects the active search and filters.
-4. Notes go into a `mot-à-mot` deck using Anki's built-in **Basic** model:
-   word + grammar on the front, sentence, source link and credit on the back.
+4. Notes go into a `mot-à-mot` deck. The note type is discovered at send time:
+   **3. All-Purpose Card** is preferred, then **Basic**, then other Basic
+   variants. `buildFields()` maps our data onto the fields that type actually
+   has, so different Anki profiles work without configuration.
 5. Tags include `mot-a-mot`, the language, and gender when known.
 6. All text is HTML-escaped before being sent, so a page cannot inject markup.
 7. Duplicate notes are reported as **In Anki ✓** rather than an error.

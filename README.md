@@ -117,11 +117,23 @@ add-on that exposes a small local API on `http://127.0.0.1:8765`.
 ### How it works
 
 - A deck called **mot-à-mot** is created automatically if it does not exist.
-- Each word becomes one **Basic** note:
-  - **Front:** the word plus grammar badges (for example `masculin · nom · /ʃa/`)
-  - **Back:** the example sentence, a link to the source page, and a Wiktionary
-    credit when grammar data is present
+- mot-à-mot asks Anki which note type to use. It prefers **3. All-Purpose Card**
+  (a community card type made for words + example sentences), then **Basic**,
+  then any other Basic variant in your profile. If your profile has none, it
+  creates a simple `Basic` type for you.
+- With **3. All-Purpose Card**, fields are filled as follows:
+  - **Front (Example with word blanked out)** — the sentence with the word
+    replaced by `____`
+  - **Front (Definitions, base word, etc.)** — grammar badges such as
+    `masculin · nom · /ʃa/`
+  - **Back (a single word/phrase)** — the word
+  - **Full sentence** — the unmodified example sentence
+  - **Extra Info** — the source link and Wiktionary credit
+- With **Basic**, the word and grammar go on the front; the sentence, source
+  link and credit go on the back.
 - Tags include `mot-a-mot`, the language code, and a gender tag when known.
+- The **Delete** button sits in the top-right corner of each card, separate
+  from the main actions underneath.
 - Duplicate words are not added twice; the button reports **In Anki ✓** instead.
 - **Send all shown to Anki** sends every entry currently visible after your
   search and filters.

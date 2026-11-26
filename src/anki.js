@@ -2,8 +2,13 @@
  * AnkiConnect bridge.
  *
  * AnkiConnect is a free Anki add-on (code 2055492159) that exposes a small
- * local HTTP API on port 8765. We send one note per vocabulary entry to the
- * built-in "Basic" model in a deck called "mot-à-mot".
+ * local HTTP API on port 8765. We create one note per vocabulary entry in a
+ * deck called "mot-à-mot".
+ *
+ * Different Anki profiles ship different note types. We therefore ask Anki
+ * which note type to use and map our fields onto whichever one it has. The
+ * preferred type is "3. All-Purpose Card", which is designed for this kind of
+ * word + sentence learning; "Basic" and other Basic variants are fallbacks.
  *
  * Nothing here needs an account, a cloud service, or a paid API. If Anki is
  * closed, the send button reports a friendly error and the word stays safe in
@@ -12,6 +17,11 @@
 
 export const ANKI_URL = 'http://127.0.0.1:8765';
 export const DECK_NAME = 'mot-à-mot';
+export const PREFERRED_MODELS = ['3. All-Purpose Card', 'Basic'];
+
+const ALL_PURPOSE_WORD = 'Back (a single word/phrase, no context)';
+const ALL_PURPOSE_EXTRA =
+  '- Extra Info (Pronunciation, personal connections, conjugations, etc)';
 
 export function escapeHtml(value = '') {
   return String(value)
@@ -30,45 +40,106 @@ function hostname(entry) {
   }
 }
 
-/** Pure: build the note payload so it can be tested without Anki running. */
-export function buildAnkiNote(entry) {
-  const grammar = entry.dictionary
-    ? [
-        entry.dictionary.genderLabel,
-        entry.dictionary.partOfSpeech,
-        entry.dictionary.pronunciation ? `/${entry.dictionary.pronunciation}/` : null,
-      ].filter(Boolean).join(' · ')
-    : '';
+/** Grammar badges as one short line, e.g. "masculin · nom · /ʃa/". */
+function grammarLine(entry) {
+  if (!entry.dictionary) return '';
+  return [
+    entry.dictionary.genderLabel,
+    entry.dictionary.partOfSpeech,
+    entry.dictionary.pronunciation ? `/${entry.dictionary.pronunciation}/` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
+/** Sentence with the target word replaced by a blank, for the cloze-style card. */
+export function blankWord(sentence = '', word = '') {
+  if (!sentence || !word) return escapeHtml(sentence);
+  const pattern = word
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+  try {
+    return escapeHtml(String(sentence).replace(new RegExp(pattern, 'i'), '____'));
+  } catch {
+    return escapeHtml(sentence);
+  }
+}
+
+/**
+ * Pure: map an entry onto the fields of the chosen note type.
+ * Kept separate from the network code so it can be tested without Anki.
+ */
+export function buildFields(entry, fieldNames = ['Front', 'Back']) {
+  const grammar = grammarLine(entry);
   const source = entry.title || hostname(entry);
-  const back = [];
+  const sentence = entry.sentence || '';
 
-  if (entry.sentence) {
-    back.push(`<div class="dsentence">${escapeHtml(entry.sentence)}</div>`);
-  }
-  if (source) {
-    back.push(
-      `<div class="dsource"><a href="${escapeHtml(entry.url)}">${escapeHtml(source)}</a></div>`,
-    );
-  }
-  if (entry.dictionary?.source) {
-    back.push(
-      `<div class="dcredit">Grammar: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})</div>`,
-    );
+  const extra = [
+    grammar ? `Grammar: ${grammar}` : '',
+    source ? `<a href="${escapeHtml(entry.url)}">${escapeHtml(source)}</a>` : '',
+    entry.dictionary?.source
+      ? `Grammar source: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('<br>');
+
+  // Standard Basic model.
+  if (fieldNames.includes('Front') && fieldNames.includes('Back')) {
+    const back = [];
+    if (sentence) back.push(`<div class="dsentence">${escapeHtml(sentence)}</div>`);
+    if (source) {
+      back.push(
+        `<div class="dsource"><a href="${escapeHtml(entry.url)}">${escapeHtml(source)}</a></div>`,
+      );
+    }
+    if (entry.dictionary?.source) {
+      back.push(
+        `<div class="dcredit">Grammar: ${escapeHtml(entry.dictionary.source)} (${escapeHtml(entry.dictionary.license || '')})</div>`,
+      );
+    }
+    return {
+      Front: `<div class="dword">${escapeHtml(entry.word)}</div>${
+        grammar ? `<div class="dgrammar">${escapeHtml(grammar)}</div>` : ''
+      }`,
+      Back: back.join(''),
+    };
   }
 
+  // "3. All-Purpose Card" and similar community models.
+  if (fieldNames.includes(ALL_PURPOSE_WORD)) {
+    return {
+      'Front (Example with word blanked out or missing)': blankWord(sentence, entry.word),
+      'Front (Picture)': '',
+      'Front (Definitions, base word, etc.)': escapeHtml(grammar),
+      [ALL_PURPOSE_WORD]: escapeHtml(entry.word),
+      '- The full sentence (no words blanked out)': escapeHtml(sentence),
+      [ALL_PURPOSE_EXTRA]: extra,
+      '• Make 2 cards? (y = yes, blank = no)': '',
+      '• Test Spelling (Insert sound file/pronunciation here to test, leave blank otherwise)': '',
+      '(Copy and paste area)': '',
+    };
+  }
+
+  // Unknown model: fill its first two fields in a sensible order.
+  const fields = {};
+  if (fieldNames[0]) fields[fieldNames[0]] = escapeHtml(entry.word);
+  if (fieldNames[1]) fields[fieldNames[1]] = extra;
+  return fields;
+}
+
+/**
+ * Pure: build the note payload so it can be tested without Anki running.
+ * `fieldNames` decides which field mapping is used.
+ */
+export function buildAnkiNote(entry, modelName = PREFERRED_MODELS[1], fieldNames = ['Front', 'Back']) {
   const tags = ['mot-a-mot', entry.language];
   if (entry.dictionary?.gender) tags.push(`gender-${entry.dictionary.gender}`);
 
   return {
     deckName: DECK_NAME,
-    modelName: 'Basic',
-    fields: {
-      Front: `<div class="dword">${escapeHtml(entry.word)}</div>${
-        grammar ? `<div class="dgrammar">${escapeHtml(grammar)}</div>` : ''
-      }`,
-      Back: back.join(''),
-    },
+    modelName,
+    fields: buildFields(entry, fieldNames),
     tags,
     options: {
       allowDuplicate: false,
@@ -113,16 +184,55 @@ export async function checkAnki() {
   return ankiRequest('version');
 }
 
+/** Pure: choose the best note type available in this Anki profile. */
+export function pickModelName(names = []) {
+  const list = Array.isArray(names) ? names : [];
+  for (const preferred of PREFERRED_MODELS) {
+    if (list.includes(preferred)) return preferred;
+  }
+  const basicLike = list.filter((name) => /^basic\b/i.test(name)).sort();
+  return basicLike[0] ?? null;
+}
+
+/** Ask Anki for its note type and field names, creating a fallback if needed. */
+export async function resolveModelTemplate() {
+  const names = await ankiRequest('modelNames');
+  const name = pickModelName(names);
+
+  if (!name) {
+    await ankiRequest('createModel', {
+      modelName: PREFERRED_MODELS[1],
+      inOrderFields: ['Front', 'Back'],
+      css: '.dword { font-size: 22px; font-weight: bold; } .dgrammar { color: #226344; }',
+      cardTemplates: [
+        {
+          Name: 'Card 1',
+          Front: '{{Front}}',
+          Back: '{{FrontSide}}<hr id="answer">{{Back}}',
+        },
+      ],
+    });
+    console.debug('Created Anki note type', PREFERRED_MODELS[1]);
+    return { name: PREFERRED_MODELS[1], fields: ['Front', 'Back'] };
+  }
+
+  const fields = await ankiRequest('modelFieldNames', { modelName: name });
+  console.debug('Using Anki note type', name);
+  return { name, fields };
+}
+
 /**
  * Send one entry. Returns 'created' or 'duplicate'.
  * AnkiConnect refuses duplicates because our note options set
- * allowDuplicate: false. For our workflow "already in the deck" is a success,
- * not an error, so we normalise that case here.
+ * allowDuplicate: false. "Already in the deck" is a success for our workflow,
+ * so we normalise that case here.
  */
 export async function sendToAnki(entry) {
   await ankiRequest('createDeck', { deck: DECK_NAME });
+  const { name, fields } = await resolveModelTemplate();
+
   try {
-    await ankiRequest('addNote', { note: buildAnkiNote(entry) });
+    await ankiRequest('addNote', { note: buildAnkiNote(entry, name, fields) });
     return 'created';
   } catch (error) {
     if (/duplicate/i.test(error.message)) return 'duplicate';

@@ -148,6 +148,10 @@ The bridge is intentionally small and safe:
 - it only ever talks to `127.0.0.1:8765` on your own computer
 - note fields are HTML-escaped, so text scraped from a webpage cannot inject
   markup into your cards
+- the note type is discovered at send time: `3. All-Purpose Card` is preferred,
+  then `Basic`, then other Basic variants. `buildFields()` maps our data onto
+  whichever field names that type actually has, so the same code works with
+  different people's Anki setups.
 - duplicates are detected by Anki and reported as "already in Anki"
 - if Anki is closed, nothing is lost — the entry stays in IndexedDB
 
