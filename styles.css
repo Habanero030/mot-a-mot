@@ -182,11 +182,51 @@ select:focus-visible {
   box-shadow: none;
 }
 
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .card-word {
   font-family: var(--font-serif);
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-delete {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink-soft);
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card-delete:hover {
+  border-color: #d99b93;
+  color: #a33e33;
+}
+
+.card-delete.confirming {
+  border-color: #a33e33;
+  background: #fbece9;
+  color: #a33e33;
+}
+
+.card-delete:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 .card-sentence {

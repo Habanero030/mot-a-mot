@@ -101,16 +101,17 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 
 ---
 
-## Phase 2 — Library management
+## Phase 2 — Library management 🚧 started
 
 **Goal:** make the collected library actually usable.
 
 ### Work
 
+- ✅ Delete an entry with a two-click confirmation (available in the popup from
+  v0.2.1).
 - A full library view (options page tab or dedicated `library.html`), not just
   the 8 recent cards.
 - Edit a word or sentence.
-- Delete an entry with a confirmation step.
 - Search by word and filter by language.
 - Sort by newest, oldest, or alphabetical.
 - Popup "View all" link into the library.
@@ -128,7 +129,7 @@ See [TESTING.md](TESTING.md) for click-by-click steps.
 - [ ] Every saved entry is reachable from the library.
 - [ ] Editing changes the word/sentence and updates `updatedAt`.
 - [ ] Editing to a duplicate is rejected clearly.
-- [ ] Deleting removes the entry after confirmation.
+- [x] Deleting removes the entry after confirmation (v0.2.1).
 - [ ] Search and language filter work together.
 - [ ] Tests cover dedupe-key recalculation on edit.
 

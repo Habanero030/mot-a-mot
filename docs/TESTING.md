@@ -96,7 +96,7 @@ building. `npm run check` parses every JavaScript file. Neither needs a browser.
 - [ ] Every saved word is visible in the full library.
 - [ ] Edit a word and see the change everywhere.
 - [ ] Try editing to an existing word and see a clear duplicate message.
-- [ ] Delete a word after confirmation and see it disappear.
+- [x] Delete a word with the two-click confirmation and see it disappear (v0.2.1).
 - [ ] Search plus language filter return the expected subset.
 
 ## Phase 3: images (when implemented)

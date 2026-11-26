@@ -1,4 +1,4 @@
-import { getAllEntries } from './storage.js';
+import { deleteEntry, getAllEntries } from './storage.js';
 import { getLearningLanguage } from './settings.js';
 import { getLanguage } from './languages.js';
 
@@ -39,14 +39,31 @@ function makeGrammar(entry) {
   return row.hasChildNodes() ? row : null;
 }
 
+function makeDeleteButton(entry) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'card-delete';
+  button.dataset.id = entry.id;
+  button.dataset.word = entry.word;
+  button.textContent = 'Delete';
+  button.setAttribute('aria-label', `Delete ${entry.word}`);
+  button.title = `Delete ${entry.word}`;
+  return button;
+}
+
 function makeCard(entry) {
   const card = document.createElement('article');
   card.className = 'card';
 
+  const header = document.createElement('div');
+  header.className = 'card-header';
+
   const word = document.createElement('div');
   word.className = 'card-word';
   word.textContent = entry.word;
-  card.append(word);
+
+  header.append(word, makeDeleteButton(entry));
+  card.append(header);
 
   if (entry.sentence) {
     const sentence = document.createElement('p');
@@ -98,6 +115,49 @@ async function render() {
   container.replaceChildren(...entries.slice(0, 8).map(makeCard));
   $('#empty').hidden = entries.length > 0;
 }
+
+// Two-step delete: first click asks "Sure?", second click removes the entry.
+let pendingDeleteId = null;
+let pendingResetTimer = null;
+
+$('#entries').addEventListener('click', async (event) => {
+  const button = event.target.closest('.card-delete');
+  if (!button) return;
+
+  const id = button.dataset.id;
+
+  if (pendingDeleteId !== id) {
+    pendingDeleteId = id;
+    button.textContent = 'Sure?';
+    button.classList.add('confirming');
+    clearTimeout(pendingResetTimer);
+    pendingResetTimer = setTimeout(() => {
+      if (pendingDeleteId === id) {
+        pendingDeleteId = null;
+        button.textContent = 'Delete';
+        button.classList.remove('confirming');
+      }
+    }, 4000);
+    return;
+  }
+
+  clearTimeout(pendingResetTimer);
+  pendingDeleteId = null;
+  button.disabled = true;
+  button.textContent = 'Deleting…';
+
+  try {
+    await deleteEntry(id);
+    browser.runtime
+      .sendMessage({ type: 'motamot:changed', reason: 'deleted' })
+      .catch(() => {});
+    safeRender();
+  } catch (error) {
+    console.error('Could not delete entry', error);
+    button.disabled = false;
+    button.textContent = 'Retry';
+  }
+});
 
 function openOptions() {
   browser.runtime.openOptionsPage();

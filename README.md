@@ -15,7 +15,7 @@ images instead of translations.
 
 ## Current status
 
-**Phase 1.5 — collection plus French grammar hints.** This version can:
+**Phase 1.5 plus the first piece of Phase 2.** This version can:
 
 - show a right-click menu item for selected text
 - save the selected word or phrase
@@ -25,9 +25,11 @@ images instead of translations.
 - look up French gender, part of speech and pronunciation from Wiktionary
 - prevent the same word from being saved twice in the same language
 - show recently saved words, with grammar badges, in a small popup
+- delete a saved word with a two-click confirmation
 
-Not built yet, on purpose: image search, flashcard review, Anki export, AI
-features, accounts, and sync. See [the development plan](docs/DEVELOPMENT_PLAN.md).
+Not built yet, on purpose: the full library view, editing, search/filters,
+image search, flashcard review, Anki export, AI features, accounts, and sync.
+See [the development plan](docs/DEVELOPMENT_PLAN.md).
 
 ## Install from GitHub
 

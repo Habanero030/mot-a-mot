@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "mot-à-mot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Collect vocabulary while browsing and turn it into image-first flashcards.",
   "content_security_policy": "script-src 'self'; object-src 'self'",
   "browser_specific_settings": {
